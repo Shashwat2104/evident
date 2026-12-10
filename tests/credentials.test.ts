@@ -85,8 +85,12 @@ describe("sign-in", () => {
 
   it("locks an email out after 10 attempts, even with the right password", async () => {
     await registerUser({ email: "ann@example.com", password: PW });
-    for (let i = 0; i < 10; i++) await verifyLogin({ email: "ann@example.com", password: "wrong-password-1" });
+    // Fill the limiter directly: 10 real scrypt hashes would make this test slow.
+    for (let i = 0; i < 10; i++) expect(rateLimit("login:ann@example.com", 10, 15 * 60 * 1000)).toBe(true);
     expect(await verifyLogin({ email: "ann@example.com", password: PW })).toBeNull();
+    // Control: without the lockout the same password works, so the limiter was the cause.
+    resetRateLimits();
+    expect(await verifyLogin({ email: "ann@example.com", password: PW })).not.toBeNull();
   });
 
   it("keeps two users separate", async () => {

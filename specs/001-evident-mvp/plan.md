@@ -115,5 +115,5 @@ Env vars: `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `BLOB_READ_WRIT
 | Gemini free quota too low for 500-page PDFs | Batch embeddings; checkpointed resume; `waiting_quota` status; owner confirms limits first |
 | Blob advanced-op quota (reported 2k/month) | Few writes per version (~5 + 1 per step); no `list()` calls; reads are simple ops |
 | Question latency with many documents | Documented limit; 768-dim Float32 binary vectors |
-| Private client upload support in `@vercel/blob/client` | Verify in phase 3; fallback: server presigned PUT URL |
+| Private client upload support in `@vercel/blob/client` | Types in 2.9.0 support `access: 'private'` with `handleUpload` (T12). **Not yet run against a real store**; fallback: server presigned PUT URL |
 | Online password guessing (no shared rate-limit store) | scrypt cost, generic error, per-instance attempt limit; documented limitation |

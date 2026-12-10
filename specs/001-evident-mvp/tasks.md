@@ -6,31 +6,31 @@ Rules: do tasks in order. `[P]` = can run in parallel with the other `[P]` tasks
 
 ## Phase 1: Scaffold
 
-- **T01** Create a Next.js App Router app (TypeScript strict, Tailwind, ESLint) in the repo root. Replace `README.md` (currently UTF-16) with a UTF-8 stub. Add `.gitignore` covering `.env*`, `.vercel`, `.omc/`.
+- ✅ **T01** Create a Next.js App Router app (TypeScript strict, Tailwind, ESLint) in the repo root. Replace `README.md` (currently UTF-16) with a UTF-8 stub. Add `.gitignore` covering `.env*`, `.vercel`, `.omc/`.
   *Done when:* `npm run build` passes.
-- **T02** Add Vitest with one smoke test; scripts `typecheck`, `lint`, `test`.
-- **T03** Add GitHub Actions CI: install, typecheck, lint, test on push and PR.
-- **T04** Add `.env.example` listing every env var from the plan, with no values.
+- ✅ **T02** Add Vitest with one smoke test; scripts `typecheck`, `lint`, `test`.
+- ✅ **T03** Add GitHub Actions CI: install, typecheck, lint, test on push and PR.
+- ✅ **T04** Add `.env.example` listing every env var from the plan, with no values.
 - 🔑 GitHub repository URL and push access → push; CI green.
 
 ## Phase 2: Auth (US1)
 
-- **T05** Email + password auth. Needs T09 first (users live in Blob). `server/auth/password.ts` (scrypt hash/verify), `server/store/users.ts` (create-if-absent at `users/{sha256(email)}.json`, random `id` = ownerKey), `registerUser`, Auth.js Credentials provider with JWT sessions in `src/auth.ts`; `getOwnerKey(session)` returns the user id.
-- **T06** Protect `(app)` pages (redirect to sign-in) and all `/api/*` except auth (401). Add sign-in and sign-out UI. *AC1.1, AC1.2*
-- **T07** Data-handling notice shown before the first upload; acceptance stored in a cookie. *AC1.3*
-- **T08** Tests: unauthenticated calls to every API route → 401; `getOwnerKey` is stable and differs per user.
+- ✅ **T05** Email + password auth. Needs T09 first (users live in Blob). `server/auth/password.ts` (scrypt hash/verify), `server/store/users.ts` (create-if-absent at `users/{sha256(email)}.json`, random `id` = ownerKey), `registerUser`, Auth.js Credentials provider with JWT sessions in `src/auth.ts`; `getOwnerKey(session)` returns the user id.
+- ✅ **T06** Protect `(app)` pages (redirect to sign-in) and all `/api/*` except auth (401). Add sign-in and sign-out UI. *AC1.1, AC1.2*
+- ✅ **T07** Data-handling notice shown before the first upload; acceptance stored in a cookie. *AC1.3*
+- ✅ **T08** Tests: unauthenticated calls to every API route → 401; `getOwnerKey` is stable and differs per user.
 
 ## Phase 3: Store, upload, isolation (US2 part, US6)
 
-- **T09** `server/store/blob.ts`: `BlobStore` interface (`put`, `putIfMatch`, `get` → `{data, etag}`, `head`, `del`) + Vercel implementation (private, `useCache: false`) + in-memory fake with real ETag semantics.
-- **T10** `server/store/catalog.ts`: typed catalog (`schemaVersion`), zod-validated read, `updateCatalog(ownerKey, fn)` with ETag retry (max 5), `activeVersion(doc)`. Only module that builds `u/{ownerKey}/…` paths.
-- **T11** `[P]` Tests: concurrent updates do not lose changes; `activeVersion` = newest `ready`; foreign `ownerKey` never reachable through the API.
-- **T12** Verify `@vercel/blob/client` supports private client uploads (docs or spike). If not, switch to a presigned PUT and update the plan.
-- **T13** `/api/uploads`: issue a token only for `u/{ownerKey}/v/{newId}/file.pdf`, PDF only, 50 MB, short validity. *AC6.2*
-- **T14** `POST /api/documents`: validate body; check the path is under the caller's prefix; `head()` size ≤ 50 MB; `%PDF-` header; SHA-256; dedupe against the same doc; add version (`uploaded`). Over limit or invalid → delete blob, 4xx. `GET /api/documents`: list the caller's docs (hide `deleting`). *AC2.1, AC2.2, AC4.1, AC4.3*
-- **T15** Documents page: upload, new-version upload per doc, list with status.
-- **T16** Tests: limits, bad header, dedupe, new version number, user B gets 404 on user A's IDs for every route that exists so far.
-- 🔑 Vercel project + private Blob store (`BLOB_READ_WRITE_TOKEN`) → first preview deploy.
+- ✅ **T09** `server/store/blob.ts`: `BlobStore` interface (`put`, `putIfMatch`, `get` → `{data, etag}`, `head`, `del`) + Vercel implementation (private, `useCache: false`) + in-memory fake with real ETag semantics.
+- ✅ **T10** `server/store/catalog.ts`: typed catalog (`schemaVersion`), zod-validated read, `updateCatalog(ownerKey, fn)` with ETag retry (max 5), `activeVersion(doc)`. Only module that builds `u/{ownerKey}/…` paths.
+- ✅ **T11** `[P]` Tests: concurrent updates do not lose changes; `activeVersion` = newest `ready`; foreign `ownerKey` never reachable through the API.
+- ✅ **T12** Verify `@vercel/blob/client` supports private client uploads (docs or spike). If not, switch to a presigned PUT and update the plan.
+- ✅ **T13** `/api/uploads`: issue a token only for `u/{ownerKey}/v/{newId}/file.pdf`, PDF only, 50 MB, short validity. *AC6.2*
+- ✅ **T14** `POST /api/documents`: validate body; check the path is under the caller's prefix; `head()` size ≤ 50 MB; `%PDF-` header; SHA-256; dedupe against the same doc; add version (`uploaded`). Over limit or invalid → delete blob, 4xx. `GET /api/documents`: list the caller's docs (hide `deleting`). *AC2.1, AC2.2, AC4.1, AC4.3*
+- ✅ **T15** Documents page: upload, new-version upload per doc, list with status.
+- ✅ **T16** Tests: limits, bad header, dedupe, new version number, user B gets 404 on user A's IDs for every route that exists so far.
+- 🔑 Vercel project + private Blob store (`BLOB_READ_WRITE_TOKEN`) → first preview deploy. **Still needed:** the real-Blob checks (create-if-absent error, private browser upload) have only been tested against the in-memory fake.
 
 ## Phase 4: Extraction and processing (US2)
 

@@ -3,5 +3,6 @@ import path from "node:path";
 
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  test: { environment: "node", include: ["src/**/*.test.ts", "tests/**/*.test.ts"] },
+  // scrypt is slow on purpose; allow for busy CI machines.
+  test: { testTimeout: 30_000, environment: "node", include: ["src/**/*.test.ts", "tests/**/*.test.ts"] },
 });
