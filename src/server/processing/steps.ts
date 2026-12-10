@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EMBED_DIM } from "../ai/config";
 import { QuotaError } from "../ai/errors";
 import { limits } from "../limits";
 import { AlreadyExistsError, PreconditionFailedError, getStore } from "../store/blob";
@@ -7,8 +8,7 @@ import { chunksPath, filePath, vectorsPath, versionPaths, workPath } from "../st
 import { chunkPages, type Chunk } from "./chunk";
 import { ExtractError, extractPages } from "./extract";
 
-/** Size of every embedding vector. Must match the embedding model's output (see ai/gemini.ts). */
-export const EMBED_DIM = 768;
+export { EMBED_DIM };
 
 export type Deps = {
   embed: (texts: string[]) => Promise<number[][]>;
@@ -28,7 +28,7 @@ export type StepResult = {
 /** The version does not exist for this user, or its document is being deleted. */
 export class NotFoundError extends Error {}
 
-const ChunkSchema = z.object({
+export const ChunkSchema = z.object({
   id: z.number().int(),
   page: z.number().int(),
   pageEnd: z.number().int(),

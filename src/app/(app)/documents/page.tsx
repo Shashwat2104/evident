@@ -3,6 +3,7 @@ import { acceptNoticeAction } from "@/app/actions";
 import { getOwnerKey } from "@/server/auth/session";
 import { limits } from "@/server/limits";
 import { readCatalog, toPublic } from "@/server/store/catalog";
+import { ProcessingDriver } from "./processing-driver";
 import { UploadForm } from "./upload-form";
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -55,6 +56,7 @@ export default async function DocumentsPage() {
   const maxMb = limits().maxBytes / 1024 / 1024;
   const { catalog } = await readCatalog(owner);
   const docs = catalog.documents.filter((d) => d.status === "active").map(toPublic);
+  const unfinished = docs.flatMap((d) => d.versions).filter((v) => ["uploaded", "processing", "waiting_quota"].includes(v.status));
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
@@ -62,6 +64,7 @@ export default async function DocumentsPage() {
         <h1 className="text-2xl font-semibold">Your documents</h1>
         <UploadForm ownerKey={owner} maxMb={maxMb} label="Upload a PDF" />
       </div>
+      <ProcessingDriver versionIds={unfinished.map((v) => v.id)} />
       {docs.length === 0 ? (
         <p>You have no documents yet. Upload a PDF (up to {maxMb} MB and {limits().maxPages} pages).</p>
       ) : (
