@@ -59,9 +59,9 @@ Rules: do tasks in order. `[P]` = can run in parallel with the other `[P]` tasks
 
 ## Phase 7: Deletion and versioning (US4, US5)
 
-- **T33** `DELETE /api/documents/[docId]`: mark `deleting` → delete every known blob of every version → remove from catalog; cleanup of leftover `deleting` docs on catalog read. *AC5.1, AC5.2*
-- **T34** Delete button with confirmation on the documents page.
-- **T35** Tests: no keys remain under the doc's versions in the fake store; search and ask never return its text; user B cannot delete user A's doc; new version supersedes old in answers; failed new version keeps old active. *AC4.2, AC5.4, AC6.1*
+- ✅ **T33** `DELETE /api/documents/[docId]`: mark `deleting` → delete every known blob of every version → remove from catalog; cleanup of leftover `deleting` docs on catalog read. *AC5.1, AC5.2*
+- ✅ **T34** Delete button with confirmation on the documents page.
+- ✅ **T35** Tests: no keys remain under the doc's versions in the fake store; search and ask never return its text; user B cannot delete user A's doc; new version supersedes old in answers; failed new version keeps old active. *AC4.2, AC5.4, AC6.1*
 
 ## Phase 8: Release
 

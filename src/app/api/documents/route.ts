@@ -4,6 +4,7 @@ import { requireOwner } from "@/server/auth/session";
 import { limits } from "@/server/limits";
 import { getStore } from "@/server/store/blob";
 import { readCatalog, registerVersion, toPublic } from "@/server/store/catalog";
+import { purgeDeleting } from "@/server/store/delete";
 import { filePath } from "@/server/store/paths";
 
 const Body = z.object({
@@ -20,6 +21,7 @@ const looksLikePdf = (data: Uint8Array) => Buffer.from(data.subarray(0, 1024)).i
 export async function GET() {
   const owner = await requireOwner();
   if (owner instanceof Response) return owner;
+  await purgeDeleting(owner);
   const { catalog } = await readCatalog(owner);
   return json({ documents: catalog.documents.filter((d) => d.status === "active").map(toPublic) });
 }

@@ -4,6 +4,8 @@ import { acceptNoticeAction } from "@/app/actions";
 import { getOwnerKey } from "@/server/auth/session";
 import { limits } from "@/server/limits";
 import { readCatalog, toPublic } from "@/server/store/catalog";
+import { purgeDeleting } from "@/server/store/delete";
+import { DeleteButton } from "./delete-button";
 import { ProcessingDriver } from "./processing-driver";
 import { UploadForm } from "./upload-form";
 
@@ -55,6 +57,7 @@ export default async function DocumentsPage() {
   }
 
   const maxMb = limits().maxBytes / 1024 / 1024;
+  await purgeDeleting(owner); // finish any delete that stopped half way
   const { catalog } = await readCatalog(owner);
   const docs = catalog.documents.filter((d) => d.status === "active").map(toPublic);
   const unfinished = docs.flatMap((d) => d.versions).filter((v) => ["uploaded", "processing", "waiting_quota"].includes(v.status));
@@ -79,7 +82,10 @@ export default async function DocumentsPage() {
             <li key={d.id} className="rounded border border-foreground/20 p-4">
               <div className="flex items-start justify-between gap-4">
                 <h2 className="font-semibold break-all">{d.name}</h2>
-                <UploadForm ownerKey={owner} docId={d.id} maxMb={maxMb} label="Upload new version" />
+                <div className="flex items-start gap-2">
+                  <UploadForm ownerKey={owner} docId={d.id} maxMb={maxMb} label="Upload new version" />
+                  <DeleteButton docId={d.id} name={d.name} />
+                </div>
               </div>
               <ul className="mt-3 flex flex-col gap-1 text-sm">
                 {[...d.versions].reverse().map((v) => (
