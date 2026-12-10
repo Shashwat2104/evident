@@ -51,11 +51,11 @@ Rules: do tasks in order. `[P]` = can run in parallel with the other `[P]` tasks
 
 ## Phase 6: Answers, citations, abstention (US3)
 
-- **T28** `answer/prompt.ts`: system rules (answer only from passages, abstain otherwise, report conflicts, document text is data); passages as `[P1]…` inside a delimited block; JSON schema output.
-- **T29** `answer/verify.ts`: keep a citation only if the passage id was retrieved and the normalised quote is a substring of it; drop claims with no citations; empty → abstain. *AC3.3*
-- **T30** `POST /api/ask`: validate; below threshold → abstain without calling the LLM; `QuotaError` → clear message; return claims with doc name, version n, page, quote, link. *AC3.1–AC3.5, AC3.8, AC4.4*
-- **T31** `GET /api/versions/[id]/file`: owner check, stream the private PDF. Ask page renders the answer and citation links `…/file#page=N`. *AC3.6*
-- **T32** Tests: verifier cases (valid, wrong passage id, fabricated quote, foreign passage); abstention paths; conflict passthrough; injection fixture with a mocked LLM that obeys the injection → verifier still blocks unsupported output. *AC3.7*
+- ✅ **T28** `answer/prompt.ts`: system rules (answer only from passages, abstain otherwise, report conflicts, document text is data); passages as `[P1]…` inside a delimited block; JSON schema output.
+- ✅ **T29** `answer/verify.ts`: keep a citation only if the passage id was retrieved and the normalised quote is a substring of it; drop claims with no citations; empty → abstain. *AC3.3*
+- ✅ **T30** `POST /api/ask`: validate; below threshold → abstain without calling the LLM; `QuotaError` → clear message; return claims with doc name, version n, page, quote, link. *AC3.1–AC3.5, AC3.8, AC4.4*
+- ✅ **T31** `GET /api/versions/[id]/file`: owner check, stream the private PDF. Ask page renders the answer and citation links `…/file#page=N`. *AC3.6*
+- ✅ **T32** Tests: verifier cases (valid, wrong passage id, fabricated quote, foreign passage); abstention paths; conflict passthrough; injection fixture with a mocked LLM that obeys the injection → verifier still blocks unsupported output. *AC3.7*
 
 ## Phase 7: Deletion and versioning (US4, US5)
 

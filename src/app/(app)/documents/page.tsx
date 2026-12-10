@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { acceptNoticeAction } from "@/app/actions";
 import { getOwnerKey } from "@/server/auth/session";
 import { limits } from "@/server/limits";
@@ -62,7 +63,12 @@ export default async function DocumentsPage() {
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Your documents</h1>
-        <UploadForm ownerKey={owner} maxMb={maxMb} label="Upload a PDF" />
+        <div className="flex items-center gap-4">
+          <Link href="/ask" className="underline">
+            Ask a question
+          </Link>
+          <UploadForm ownerKey={owner} maxMb={maxMb} label="Upload a PDF" />
+        </div>
       </div>
       <ProcessingDriver versionIds={unfinished.map((v) => v.id)} />
       {docs.length === 0 ? (
