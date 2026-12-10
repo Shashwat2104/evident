@@ -1,6 +1,6 @@
 # Evident Constitution
 
-Version: 2.0.0 · Ratified: 2026-12-10 · Amended: 2026-12-10 (ADR 0001: single Next.js app on Vercel Hobby, private Vercel Blob as the only store, Gemini free tier)
+Version: 2.0.1 · Ratified: 2026-12-10 · Amended: 2026-12-10 (ADR 0001: single Next.js app on Vercel Hobby, private Vercel Blob as the only store, Gemini free tier)
 
 Evident is a private document intelligence platform. Users upload documents and ask questions in plain language. Evident answers with evidence: citations to the source document, version and page.
 
@@ -32,7 +32,7 @@ The words MUST, MUST NOT and SHOULD have their RFC 2119 meanings. A rule marked 
 |---|---|
 | Language | TypeScript, `strict: true`, everywhere in application code |
 | App | One Next.js App Router app, Tailwind CSS; REST route handlers, JSON |
-| Auth | Auth.js (Google provider, JWT sessions) |
+| Auth | Auth.js (Credentials provider, JWT sessions); passwords hashed with scrypt from `node:crypto` |
 | Storage | Private Vercel Blob store; no public blobs |
 | Retrieval | In-code cosine similarity + BM25, merged by Reciprocal Rank Fusion |
 | Processing | Client-driven, checkpointed steps; no worker or queue |

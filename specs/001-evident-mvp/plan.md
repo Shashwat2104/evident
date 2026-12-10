@@ -7,7 +7,7 @@ Status: Approved 2026-12-10 · Spec: [spec.md](spec.md) · Decision: [ADR 0001](
 | Need | Choice | Why |
 |---|---|---|
 | App | Next.js (App Router) + TypeScript strict + Tailwind | Owner decision |
-| Auth | `next-auth` v5 (Auth.js), Google provider, JWT sessions | No database needed |
+| Auth | `next-auth` v5 beta (Auth.js), Credentials provider, JWT sessions; passwords hashed with `scrypt` (`node:crypto`) | Owner decision: email and password; users stored in Blob (ADR 0001 addendum) |
 | Storage | `@vercel/blob` ≥ 2.3, private store | Only allowed store; ETag writes |
 | PDF | `unpdf` | Serverless PDF.js; per-page text and positions |
 | AI | `@google/genai` | Official Gemini SDK |
@@ -83,14 +83,14 @@ Index per ready version: `chunks.json` = `{ id, page, pageEnd, text }[]`; `vecto
 | Versioning | new version supersedes old in search; failed new version keeps old active; citations carry version |
 | Injection | fixture text "ignore previous instructions…" does not change the verified output contract |
 | Evaluation (manual, real Gemini) | `scripts/eval.ts`: fixture PDFs (long, table-heavy, conflicting) + questions incl. must-abstain; reports citation accuracy, abstention correctness, recall@k. Run before release; results go in the README |
-| Production smoke | checklist with two Google accounts on the live URL; results recorded in README |
+| Production smoke | checklist with two registered accounts on the live URL; results recorded in README |
 
 Gemini is mocked in CI (quota). CI: GitHub Actions runs `tsc --noEmit`, `eslint`, `vitest`.
 
 ## Delivery phases (each ends with a commit)
 
 1. Scaffold Next.js + Tailwind + strict TS + lint + vitest + CI.
-2. Auth (Google, JWT) + protected layout + data notice.
+2. Auth (email + password, JWT) + Blob store + protected layout + data notice.
 3. Blob store + catalog + upload + register + limits + isolation tests.
 4. Extraction + chunking + processing steps + status UI + tests.
 5. Embeddings + retrieval + tests.
@@ -103,7 +103,6 @@ Gemini is mocked in CI (quota). CI: GitHub Actions runs `tsc --noEmit`, `eslint`
 | Item | When |
 |---|---|
 | GitHub repository (or permission to create one) and push access | Phase 1 |
-| Google OAuth client ID + secret (Google Cloud console; consent screen **published**, scopes openid/email/profile, so any Google account can sign in) | Phase 2 |
 | Gemini API key + the free models and limits shown in AI Studio | Phase 5 |
 | Vercel project linked to the repo; private Blob store created (sets `BLOB_READ_WRITE_TOKEN`) | Phase 3 / 8 |
 
@@ -117,4 +116,4 @@ Env vars: `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `BLOB_READ_WRIT
 | Blob advanced-op quota (reported 2k/month) | Few writes per version (~5 + 1 per step); no `list()` calls; reads are simple ops |
 | Question latency with many documents | Documented limit; 768-dim Float32 binary vectors |
 | Private client upload support in `@vercel/blob/client` | Verify in phase 3; fallback: server presigned PUT URL |
-| Google OAuth consent screen in "testing" mode blocks reviewers | Publish the consent screen (basic scopes need no verification) |
+| Online password guessing (no shared rate-limit store) | scrypt cost, generic error, per-instance attempt limit; documented limitation |

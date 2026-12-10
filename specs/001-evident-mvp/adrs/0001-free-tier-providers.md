@@ -65,3 +65,15 @@ The project owner set these constraints: one Next.js app, deployed as one Vercel
 | 5.6 | Blob has no backups; deletion is final |
 | 8.2 | Integration tests use an in-memory Blob fake with ETag semantics + a recorded manual smoke test on production |
 | 10 | "Docker Compose" → "works on the production Vercel deployment" |
+
+## Addendum 2026-12-10: email and password sign-in (replaces Google OAuth)
+
+The owner chose email and password. Decisions:
+
+- Users are stored in the same private Blob store at `users/{sha256(normalised email)}.json` with `{ id, email, passwordHash, createdAt }`. Registration uses create-if-absent (`allowOverwrite: false`), so two registrations of one email cannot both succeed.
+- `id` is random (UUID) and is the `ownerKey` used in `u/{ownerKey}/…`. It is never derived from the email.
+- Passwords are hashed with `scrypt` from `node:crypto` (OWASP parameters N=2^15, r=8, p=3, random 16-byte salt, constant-time compare). This is a standard primitive, so constitution 4.4 holds (no custom crypto).
+- Auth.js Credentials provider with JWT sessions. Sign-in errors are generic. A dummy hash is verified when the email is unknown, to reduce timing differences.
+- Attempts are limited per serverless instance (known limitation).
+- Not in v1: password reset, email verification, account deletion UI.
+- The `users/` path is a separate namespace from `u/`. Only `server/store/` modules build either path.

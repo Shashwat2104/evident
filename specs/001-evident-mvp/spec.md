@@ -13,7 +13,7 @@ Individuals with a private collection of PDFs (contracts, policies, reports). On
 ## User stories and acceptance criteria
 
 ### US1 Sign in
-- AC1.1 A visitor signs in with Google. Without a session, every page except the landing page and every API route returns 401 or redirects to sign-in.
+- AC1.1 A visitor registers with email and password (password 10–128 characters) and signs in. Without a session, every page except the landing, sign-in and register pages redirects to sign-in, and every API route returns 401.
 - AC1.2 A user can sign out.
 - AC1.3 Before the first upload, the app shows the AI data-handling notice (ADR 0001).
 
@@ -72,7 +72,7 @@ Individuals with a private collection of PDFs (contracts, policies, reports). On
 
 ## Success criteria (Definition of done for this spec)
 
-1. A reviewer opens the public Vercel URL and signs in with Google.
+1. A reviewer opens the public Vercel URL, registers with email and password, and signs in.
 2. A reviewer uploads a long PDF (≥ 100 pages) and a table-heavy PDF. Both reach `ready`.
 3. Questions return answers whose citations open the correct page; an unanswerable question abstains.
 4. A second account sees none of the first account's documents (manual check recorded, plus automated tests).
@@ -90,4 +90,5 @@ OCR, full table reconstruction, non-PDF formats, choosing an earlier version for
 - Processing runs only while the uploader's browser tab is open (no background worker allowed). It resumes when the user returns.
 - Search loads each active document's index per question. Designed for tens of documents per user, not thousands.
 - Vercel Hobby and Gemini free quotas cap total usage; when exhausted, features pause until the quota resets.
-- Rate limiting is per serverless instance only (no shared store allowed).
+- Rate limiting is per serverless instance only (no shared store allowed). This includes sign-in attempts.
+- There is no password reset and no email verification in v1. A forgotten password cannot be recovered. Registration reveals whether an email is already registered.

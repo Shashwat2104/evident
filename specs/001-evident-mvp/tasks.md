@@ -15,7 +15,7 @@ Rules: do tasks in order. `[P]` = can run in parallel with the other `[P]` tasks
 
 ## Phase 2: Auth (US1)
 
-- **T05** 🔑 Google OAuth client. Configure Auth.js: Google provider, JWT sessions; put `sub` in the token; `getOwnerKey(session)` = `sha256("google:" + sub)` in `src/auth.ts`.
+- **T05** Email + password auth. Needs T09 first (users live in Blob). `server/auth/password.ts` (scrypt hash/verify), `server/store/users.ts` (create-if-absent at `users/{sha256(email)}.json`, random `id` = ownerKey), `registerUser`, Auth.js Credentials provider with JWT sessions in `src/auth.ts`; `getOwnerKey(session)` returns the user id.
 - **T06** Protect `(app)` pages (redirect to sign-in) and all `/api/*` except auth (401). Add sign-in and sign-out UI. *AC1.1, AC1.2*
 - **T07** Data-handling notice shown before the first upload; acceptance stored in a cookie. *AC1.3*
 - **T08** Tests: unauthenticated calls to every API route → 401; `getOwnerKey` is stable and differs per user.
@@ -65,8 +65,8 @@ Rules: do tasks in order. `[P]` = can run in parallel with the other `[P]` tasks
 
 ## Phase 8: Release
 
-- **T36** 🔑 Production env vars set in Vercel; production deploy from `main`; Google consent screen published.
+- **T36** 🔑 Production env vars set in Vercel; production deploy from `main`; .
 - **T37** `scripts/eval.ts`: run fixtures + question set (including must-abstain and conflict questions) against real Gemini; output citation accuracy, abstention correctness, recall@k.
-- **T38** Production smoke test with two Google accounts against the spec success criteria 1–6; record the results.
+- **T38** Production smoke test with two registered accounts against the spec success criteria 1–6; record the results.
 - **T39** README: what Evident is, live URL, architecture, setup, env vars, decisions and trade-offs (link ADR 0001), limitations (from spec), actual CI test output, eval results, smoke-test results.
 - **T40** `/sp:analyze`-style final check: every AC maps to code and a test or a recorded manual check; no secrets in git history.
