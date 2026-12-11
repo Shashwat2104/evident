@@ -32,7 +32,7 @@ One Next.js app (App Router) on Vercel Hobby. No database, no file storage, no q
 | Embeddings | server route `/api/embed` | Gemini, 768 dimensions, one text per request |
 | Answers | server route `/api/ask` | Gemini `generateContent`, JSON output |
 | Citation check | server route `/api/ask` | code, not the model |
-| UI | browser | Tailwind, restyled with the [unslop](https://github.com/heydamir/unslop) rules (CC BY 4.0, Damir Sokolovsky) |
+| UI | browser | Tailwind, warm paper palette with one accent colour |
 | Tests | Vitest | `fake-indexeddb` for the browser store |
 
 ### The two server routes
