@@ -186,6 +186,66 @@ describe("the user's own API key", () => {
   });
 });
 
+describe("upstream failures give a message the user can act on", () => {
+  const upstream = (status?: number, message = "upstream said no") => Object.assign(new Error(message), status === undefined ? {} : { status });
+  const call = (key?: string) => post(embedRoute, { task: "document", texts: ["a"] }, key ? { "x-gemini-key": key } : {});
+
+  it("tells the user when Google rejects THEIR key (400, 401, 403), and never echoes the key", async () => {
+    for (const status of [400, 401, 403]) {
+      embedDocuments.mockRejectedValueOnce(upstream(status, `API key not valid: ${OWN_KEY}`));
+      const res = await call(OWN_KEY);
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.error).toMatch(/rejected your API key/i);
+      expect(JSON.stringify(body)).not.toContain(OWN_KEY);
+    }
+  });
+
+  it("says the server is set up wrongly when Google refuses the PROJECT key or model (401, 403, 404)", async () => {
+    for (const status of [401, 403, 404]) {
+      embedDocuments.mockRejectedValueOnce(upstream(status));
+      const res = await call();
+      expect(res.status).toBe(503);
+      expect((await res.json()).error).toMatch(/not set up correctly/i);
+    }
+  });
+
+  it("says the AI service is busy for a Google 5xx, so the user knows to wait and retry", async () => {
+    for (const status of [500, 502, 503, 504]) {
+      embedDocuments.mockRejectedValueOnce(upstream(status));
+      const res = await call();
+      expect(res.status).toBe(503);
+      expect((await res.json()).error).toMatch(/busy.*try again/i);
+    }
+  });
+
+  it("keeps the generic message only for errors with no known cause", async () => {
+    embedDocuments.mockRejectedValueOnce(upstream());
+    const res = await call();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe("Embedding failed. Try again.");
+  });
+
+  it("logs the status, so the real cause is visible in the server log", async () => {
+    embedDocuments.mockRejectedValueOnce(upstream(503, "secret document text"));
+    await call();
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain("503");
+    expect(logged).not.toContain("secret");
+  });
+
+  it("the ask route classifies the same way", async () => {
+    generateJson.mockRejectedValueOnce(upstream(503));
+    const busy = await post(askRoute, { question: "What is the deposit?", passages: [passage("P1", DEPOSIT)] });
+    expect(busy.status).toBe(503);
+    expect((await busy.json()).error).toMatch(/busy/i);
+    generateJson.mockRejectedValueOnce(upstream(400));
+    const bad = await post(askRoute, { question: "What is the deposit?", passages: [passage("P1", DEPOSIT)] }, { "x-gemini-key": OWN_KEY });
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toMatch(/rejected your API key/i);
+  });
+});
+
 describe("the server keeps no user data", () => {
   it("the routes import no storage, and the client store imports no server route", async () => {
     const { readFileSync } = await import("node:fs");

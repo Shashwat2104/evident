@@ -42,3 +42,22 @@ export const quotaResponse = (ownKey: boolean) =>
     },
     { status: 429 },
   );
+
+/**
+ * Turns a failed AI call (anything that is not a quota error) into a response the user can act on.
+ * Logs the error name and HTTP status only: messages can contain document text or the user's key.
+ */
+export function upstreamErrorResponse(e: unknown, route: string, ownKey: boolean, fallback: string): Response {
+  const status = typeof e === "object" && e !== null && "status" in e ? Number((e as { status?: unknown }).status) : undefined;
+  console.error(`[${route}] failed:`, e instanceof Error ? e.name : "unknown", status ?? "");
+  if (ownKey && (status === 400 || status === 401 || status === 403)) {
+    return Response.json({ error: "Google rejected your API key. Check it, then save it again." }, { status: 400 });
+  }
+  if (!ownKey && (status === 401 || status === 403 || status === 404)) {
+    return Response.json({ error: "AI is not set up correctly on this server (the key or model is not allowed)." }, { status: 503 });
+  }
+  if (status !== undefined && status >= 500) {
+    return Response.json({ error: "The AI service is busy. Try again in a minute." }, { status: 503 });
+  }
+  return Response.json({ error: fallback }, { status: 500 });
+}
