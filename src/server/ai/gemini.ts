@@ -72,22 +72,19 @@ export async function embedQuery(text: string): Promise<number[]> {
 /**
  * Asks the answer model for JSON that matches `schema`. Returns the raw JSON text.
  *
- * Uses the interactions API, which the chosen model is documented with. That API STORES every request and
- * response on Google's side by default, so `store: false` is required: user document text must not be kept.
+ * Uses generateContent, which does not keep requests. (The interactions API keeps them by default and, checked
+ * live, failed with the chosen model: "TypeError: unusable".)
  */
 export async function generateJson(system: string, prompt: string, schema: Record<string, unknown>): Promise<string> {
   const model = requireEnv("GEMINI_ANSWER_MODEL");
-  const interaction = await withRetry(() =>
-    getClient().interactions.create({
+  const response = await withRetry(() =>
+    getClient().models.generateContent({
       model,
-      system_instruction: system,
-      input: prompt,
-      store: false,
-      generation_config: { temperature: 0 },
-      response_format: { type: "text", mime_type: "application/json", schema },
+      contents: prompt,
+      config: { systemInstruction: system, temperature: 0, responseMimeType: "application/json", responseJsonSchema: schema },
     }),
   );
-  const text = interaction.output_text;
+  const text = response.text;
   if (!text) throw new Error("The answer model returned no text.");
   return text;
 }

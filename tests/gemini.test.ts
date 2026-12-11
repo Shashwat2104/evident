@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const embedContent = vi.fn();
-const interactionsCreate = vi.fn();
+const generateContent = vi.fn();
 const ctor = vi.fn();
 
 vi.mock("@google/genai", () => {
@@ -13,8 +13,7 @@ vi.mock("@google/genai", () => {
     }
   }
   class GoogleGenAI {
-    models = { embedContent };
-    interactions = { create: interactionsCreate };
+    models = { embedContent, generateContent };
     constructor(o: unknown) {
       ctor(o);
     }
@@ -31,7 +30,7 @@ const vec = () => ({ values: new Array(EMBED_DIM).fill(0.1) });
 
 beforeEach(() => {
   embedContent.mockReset();
-  interactionsCreate.mockReset();
+  generateContent.mockReset();
   ctor.mockReset();
   resetClient();
   process.env.GEMINI_API_KEY = "test-key";
@@ -119,36 +118,34 @@ describe("embeddings", () => {
 });
 
 describe("generateJson", () => {
-  it("sends the rules, the schema and zero temperature, and returns the text", async () => {
-    interactionsCreate.mockResolvedValue({ output_text: '{"ok":true}' });
+  it("sends the rules, the schema and zero temperature as JSON mode, and returns the text", async () => {
+    generateContent.mockResolvedValue({ text: '{"ok":true}' });
     const schema = { type: "object" };
     expect(await generateJson("rules", "question", schema)).toBe('{"ok":true}');
-    expect(interactionsCreate).toHaveBeenCalledWith({
+    expect(generateContent).toHaveBeenCalledWith({
       model: "answer-model-x",
-      system_instruction: "rules",
-      input: "question",
-      store: false,
-      generation_config: { temperature: 0 },
-      response_format: { type: "text", mime_type: "application/json", schema },
+      contents: "question",
+      config: { systemInstruction: "rules", temperature: 0, responseMimeType: "application/json", responseJsonSchema: schema },
     });
   });
 
-  it("never lets Google store the user's document text", async () => {
-    interactionsCreate.mockResolvedValue({ output_text: "{}" });
+  it("does not use the interactions API, which keeps requests by default", async () => {
+    generateContent.mockResolvedValue({ text: "{}" });
     await generateJson("s", "p", {});
-    expect(interactionsCreate.mock.calls[0][0].store).toBe(false);
+    expect(Object.keys(generateContent.mock.calls[0][0])).not.toContain("store");
   });
 
   it("maps quota errors (any error object with status 429) and rejects empty answers", async () => {
-    interactionsCreate.mockRejectedValue(Object.assign(new Error("quota"), { status: 429 }));
+    generateContent.mockRejectedValue(Object.assign(new Error("quota"), { status: 429 }));
     await expect(generateJson("s", "p", {})).rejects.toBeInstanceOf(QuotaError);
-    interactionsCreate.mockResolvedValue({ output_text: "" });
+    generateContent.mockReset();
+    generateContent.mockResolvedValue({ text: "" });
     await expect(generateJson("s", "p", {})).rejects.toThrow(/no text/);
   });
 
   it("passes other errors on unchanged", async () => {
     const boom = Object.assign(new Error("server error"), { status: 500 });
-    interactionsCreate.mockRejectedValue(boom);
+    generateContent.mockRejectedValue(boom);
     await expect(generateJson("s", "p", {})).rejects.toBe(boom);
   });
 });

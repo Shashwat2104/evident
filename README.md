@@ -26,7 +26,7 @@ One Next.js app (App Router) on Vercel Hobby. No database, no file storage, no q
 | Storage | browser | IndexedDB: documents, files, chunks, embeddings |
 | Search | browser | BM25 + cosine similarity, merged by reciprocal rank fusion |
 | Embeddings | server route `/api/embed` | Gemini, 768 dimensions, one text per request |
-| Answers | server route `/api/ask` | Gemini interactions API, JSON output, `store: false` |
+| Answers | server route `/api/ask` | Gemini `generateContent`, JSON output |
 | Citation check | server route `/api/ask` | code, not the model |
 | UI | browser | Tailwind, restyled with the [unslop](https://github.com/heydamir/unslop) rules (CC BY 4.0, Damir Sokolovsky) |
 | Tests | Vitest | `fake-indexeddb` for the browser store |
@@ -73,7 +73,7 @@ npm run dev
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | yes | Google AI Studio key. Server only. |
-| `GEMINI_EMBED_MODEL` | yes | Embedding model id, for example `gemini-embedding-2`. |
+| `GEMINI_EMBED_MODEL` | yes | Embedding model id. Use `gemini-embedding-001`. `gemini-embedding-2` needs a paid billing account (HTTP 403 on a free key). |
 | `GEMINI_ANSWER_MODEL` | yes | Answer model id, for example `gemini-4-hydrogen`. |
 
 Never commit real values. `.env*` is git-ignored except `.env.example`.
@@ -118,7 +118,7 @@ Safety rules were checked by breaking the code on purpose. With the quote check 
 - **The deployed app.** No public URL exists yet.
 - **`next build`.** The production build did not finish on the development machine (out of memory). CI runs it on the next push.
 - **PDF reading in a real browser.** Extraction is tested in Node with generated PDFs. Bundling and running `unpdf` in a browser has not been checked.
-- **The Gemini answer model.** One live call failed with HTTP 503 ("high demand"). The request shape reaches the server, but no real answer has been received. Embeddings work for a single text per request.
+- **Gemini, end to end.** Checked live once with a script: one embedding (768 dimensions, `gemini-embedding-001`) and one JSON answer with an exact quote (`gemini-4-hydrogen`, `generateContent`). Not checked from the running app, and the model can answer 503 when busy (the server retries twice).
 - **The evidence threshold** (0.55) and answer quality. An evaluation set is planned.
 - **The Enter-to-ask key** and the new interface were not tried in a browser.
 
@@ -129,7 +129,7 @@ The decision record is `specs/001-evident-mvp/adrs/0002-browser-storage.md`. The
 - **Browser storage, no accounts.** The owner does not want external storage. Cookies and session/local storage are too small for PDFs. SQL needs an external service. IndexedDB fits.
 - **Search in the browser.** The server cannot read the data, so it cannot search it.
 - **One embedding request per text.** The embedding model treats a list as one input (checked live).
-- **`store: false` on every answer call.** The interactions API stores requests by default. Evident turns that off.
+- **`generateContent` for answers.** The interactions API keeps requests by default and failed live with the chosen model (`TypeError: unusable`).
 - **Code-checked citations** over trusting the model. A fabricated quote is dropped.
 - **Abstain before asking the model** when evidence is weak. This saves quota and avoids guessing.
 

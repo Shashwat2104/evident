@@ -57,7 +57,8 @@ export async function POST(request: Request) {
       console.error("[ask] not configured:", e.message);
       return Response.json({ error: "AI is not set up on this server." }, { status: 503 });
     }
-    console.error("[ask] failed:", e instanceof Error ? e.name : "unknown");
+    // Name and HTTP status only. Messages can contain document text.
+    console.error("[ask] failed:", e instanceof Error ? e.name : "unknown", (e as { status?: number }).status ?? "");
     return Response.json({ error: "Could not answer. Try again." }, { status: 500 });
   }
 }

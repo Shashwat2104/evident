@@ -28,7 +28,8 @@ export async function POST(request: Request) {
       console.error("[embed] not configured:", e.message); // names the missing variable, never a value
       return Response.json({ error: "AI is not set up on this server." }, { status: 503 });
     }
-    console.error("[embed] failed:", e instanceof Error ? e.name : "unknown");
+    // Name and HTTP status only. Messages can contain document text.
+    console.error("[embed] failed:", e instanceof Error ? e.name : "unknown", (e as { status?: number }).status ?? "");
     return Response.json({ error: "Embedding failed. Try again." }, { status: 500 });
   }
 }
