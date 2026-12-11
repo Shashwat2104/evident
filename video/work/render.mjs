@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
 const ffmpeg = require("ffmpeg-static");
-const HTML = pathToFileURL("c:/Users/atul7/OneDrive/Desktop/my-work/evident/brag-output/work/compose.html").href;
+const HTML = pathToFileURL("c:/Users/atul7/OneDrive/Desktop/my-work/evident/video/work/compose.html").href;
 const FPS = 30, DUR = 22;
 const [mode, out, ...rest] = process.argv.slice(2);
 

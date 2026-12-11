@@ -6,9 +6,9 @@ Private document intelligence. Upload PDFs, ask questions in plain language, and
 
 Live URL: _not deployed yet_.
 
-[![Evident launch video (22 s, with sound). Select to play.](brag-output/brag.jpg)](brag-output/brag.mp4)
+[![Evident launch video (22 s, with sound). Select to play.](video/evident.jpg)](video/evident.mp4)
 
-The video uses sample documents and placeholder text only. It was made with [brag](https://github.com/latent-spaces/brag) (brag-slim workflow). The music and sound effects are synthesised for this project, so no extra credit is needed.
+The video uses sample documents and placeholder text only.
 
 ## What it does
 
