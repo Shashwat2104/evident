@@ -94,7 +94,7 @@ export function DocumentsView() {
         <h1 className="mb-6 font-serif text-3xl leading-tight font-medium">Before you upload</h1>
         <div className="flex flex-col gap-4 rounded-xl border border-line bg-card p-6 text-ink-2">
           <p>
-            Your documents stay in this browser. Parts of their text are sent to Google Gemini to find and write answers.{" "}
+            Your documents stay in this browser.{" "}
             <strong className="font-medium text-ink">Do not upload confidential documents.</strong> Deleting a document removes it from this
             browser at once.
           </p>
