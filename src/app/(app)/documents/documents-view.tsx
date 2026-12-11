@@ -94,17 +94,9 @@ export function DocumentsView() {
         <h1 className="mb-6 font-serif text-3xl leading-tight font-medium">Before you upload</h1>
         <div className="flex flex-col gap-4 rounded-xl border border-line bg-card p-6 text-ink-2">
           <p>
-            Your documents stay in this browser. To find and write answers, Evident sends parts of them to Google Gemini: the text of
-            each chunk when it is indexed, and the passages that match each question.
-          </p>
-          <p>
-            Evident uses Gemini&apos;s <strong className="font-medium text-ink">free tier</strong>. Under the free-tier terms, Google may use this
-            content to improve its products, and people at Google may read it. This does not apply in the European Economic Area,
-            Switzerland or the United Kingdom.
-          </p>
-          <p>
+            Your documents stay in this browser. Parts of their text are sent to Google Gemini to find and write answers.{" "}
             <strong className="font-medium text-ink">Do not upload confidential documents.</strong> Deleting a document removes it from this
-            browser at once. Evident cannot remove copies that Google already received.
+            browser at once.
           </p>
           <button
             className="btn btn-primary self-start"
