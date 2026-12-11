@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Evident launch video</title>
+<style>
+  /* Tokens copied from src/app/globals.css (light theme). */
+  :root{--page:#f7f4ee;--card:#fdfbf7;--raised:#efe9df;--ink:#1f1b16;--ink-2:#5e554a;--ink-3:#6f665a;--line:rgb(31 27 22 / .1);--accent:#a8481a;--accent-ink:#fff;--danger:#b42318}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:var(--page);color:var(--ink)}
+  body{font-family:"Segoe UI","Instrument Sans",system-ui,sans-serif;font-size:20px;line-height:30px;font-weight:400}
+  .serif{font-family:Georgia,"Newsreader",serif;font-weight:400}
+  .mono{font-family:Consolas,"Geist Mono",monospace}
+  .abs{position:absolute}
+  .center{left:0;width:1920px;text-align:center}
+  #s1a,#s1b{font-size:112px;line-height:128px}
+  #s1b{color:var(--accent)}
+  #cap{top:62px;font-size:44px;line-height:56px;color:var(--ink)}
+  #win{left:180px;top:150px;width:1560px;height:830px;border:1px solid var(--line);border-radius:14px;background:var(--page);overflow:hidden}
+  #side{left:0;top:0;width:250px;height:830px;border-right:1px solid var(--line);background:var(--card);padding:32px 22px}
+  #side .brand{font-size:30px;margin-bottom:34px}
+  #side .nav{height:44px;border-radius:8px;padding:7px 12px;color:var(--ink-2);font-weight:500;margin-bottom:6px}
+  #side .nav.on{background:var(--raised);color:var(--ink)}
+  #main{left:250px;top:0;width:1310px;height:830px}
+  h1{font-size:46px;line-height:56px;font-weight:500}
+  .label{font-size:17px;color:var(--ink-2)}
+  .field{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:16px 18px;font-size:22px;line-height:32px;height:104px;width:1190px}
+  .caret{display:inline-block;width:2px;height:26px;background:var(--ink);vertical-align:-5px;margin-left:2px}
+  .btn{height:46px;padding:0 22px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:500;font-size:19px;line-height:46px}
+  .card{border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  mark{color:inherit;border-radius:3px;padding:1px 0;background:rgba(168,72,26,0)}
+  .link{color:var(--accent);text-decoration:underline;text-underline-offset:4px;font-size:18px}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:16px;margin-left:8px;color:var(--ink-2)}
+  .chip.ok{border-color:var(--accent);color:var(--accent)}
+  #title{font-size:176px;line-height:190px;font-weight:500}
+  #sub1,#sub2{font-size:44px;line-height:60px}
+  #sub2{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="s1a" class="abs center serif" style="top:370px">An answer you can’t check</div>
+<div id="s1b" class="abs center serif" style="top:510px">is just a guess.</div>
+
+<div id="cap" class="abs center serif"></div>
+
+<div id="win" class="abs">
+  <div id="side" class="abs">
+    <div class="brand serif">Evident</div>
+    <div id="navDocs" class="nav">Documents</div>
+    <div id="navAsk" class="nav on">Ask</div>
+    <div class="nav">Your API key</div>
+  </div>
+  <div id="main" class="abs">
+    <div id="askPanel" class="abs" style="left:56px;top:44px;width:1200px;height:760px">
+      <h1 class="serif">Ask</h1>
+      <div class="label" style="margin:26px 0 8px">Your question</div>
+      <div id="field" class="field"><span id="typed"></span><span id="caret" class="caret"></span></div>
+      <div id="askBtn" class="btn abs" style="left:0;top:262px">Ask</div>
+
+      <div id="answer" class="abs" style="left:0;top:340px;width:1190px">
+        <p id="claim" style="font-size:28px;line-height:40px">Either party can end the agreement with 60 days’ written notice.</p>
+        <div id="cite" class="card" style="margin-top:22px;padding:22px"><div style="display:grid;grid-template-columns:76px 1fr;gap:18px">
+          <span class="mono" style="color:var(--ink-3);padding-top:2px">p. 14</span>
+          <div>
+            <p style="color:var(--ink-2);font-size:22px;line-height:34px">“<mark id="mk">Either party may terminate this Agreement by giving the other party sixty (60) days’ written notice.</mark>”</p>
+            <p id="lnk" class="link" style="margin-top:10px">Sample Lease Agreement.pdf · version 2 ↗</p>
+          </div>
+        </div></div>
+      </div>
+
+      <div id="abstain" class="abs card" style="left:0;top:340px;width:1190px;padding:24px 26px">
+        <p style="font-weight:500;font-size:24px">Not found in your documents</p>
+        <p style="color:var(--ink-2);font-size:21px">Your documents do not contain enough evidence to answer this.</p>
+      </div>
+    </div>
+
+    <div id="docsPanel" class="abs" style="left:56px;top:44px;width:1200px;height:760px">
+      <h1 class="serif">Documents</h1>
+      <div id="row1" class="card abs" style="left:0;top:100px;width:1190px;height:84px;padding:24px 26px;font-weight:500;font-size:22px">Sample Lease Agreement.pdf
+        <span class="chip">version 1</span><span class="chip ok">version 2 · active</span></div>
+      <div id="row2" class="card abs" style="left:0;top:204px;width:1190px;height:84px;padding:24px 26px;font-weight:500;font-size:22px">Sample Invoice Pack.pdf
+        <span class="chip ok">version 1 · active</span>
+        <span id="delBtn" class="abs" style="right:26px;top:20px;padding:0 16px;height:42px;line-height:40px;border:1px solid var(--line);border-radius:8px;color:var(--ink-2);font-size:18px">Delete</span></div>
+      <div id="toast" class="card abs" style="left:0;top:320px;width:1190px;padding:20px 26px;color:var(--ink-2);font-size:21px">Deleted. The file, its text and its search data are gone from this browser.</div>
+    </div>
+  </div>
+</div>
+
+<div id="title" class="abs center serif" style="top:330px">Evident</div>
+<div id="sub1" class="abs center serif" style="top:560px">Every answer cites its page.</div>
+<div id="sub2" class="abs center serif" style="top:628px">No evidence, no answer.</div>
+
+<script>
+// Every frame is a pure function of t (seconds). Beat grid: 120 bpm, so every cut is a multiple of 0.5s.
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.min(1, Math.max(0, x));
+// cubic-bezier(0.22, 1, 0.36, 1): the project's one easing curve.
+function ease(x){x=clamp(x);const X1=.22,Y1=1,X2=.36,Y2=1;const bx=s=>3*(1-s)*(1-s)*s*X1+3*(1-s)*s*s*X2+s*s*s;let lo=0,hi=1,s=x;for(let i=0;i<30;i++){s=(lo+hi)/2;bx(s)<x?lo=s:hi=s}return 3*(1-s)*(1-s)*s*Y1+3*(1-s)*s*s*Y2+s*s*s}
+const p = (t,a,b) => ease((t-a)/(b-a));
+function vis(el, t, inA, inB, outA, outB, dy=0){
+  const o = p(t,inA,inB) * (1 - p(t,outA,outB));
+  el.style.display = o > 0.002 ? '' : 'none';
+  el.style.opacity = o;
+  el.style.transform = `translateY(${(1-p(t,inA,inB))*dy}px)`;
+}
+const Q1 = "What is the notice period for ending the lease?";
+const Q2 = "What is the landlord’s favourite colour?";
+const caps = [
+  [3.0,7.0,"Ask in plain language."],
+  [7.0,11.5,"Every claim carries its page and exact quote."],
+  [11.5,15.0,"No evidence, no answer."],
+  [15.0,18.0,"Versions stay put. Delete means gone."],
+];
+function render(t){
+  // S1 hook 0–3
+  vis($('s1a'),t, .0,.4, 2.7,3.0, 24);
+  vis($('s1b'),t, 1.0,1.4, 2.7,3.0, 24);
+  // caption
+  const c = caps.find(c => t >= c[0] && t < c[1]);
+  const cap = $('cap');
+  if (c){ cap.textContent = c[2]; vis(cap,t,c[0]+.1,c[0]+.5,c[1]-.25,c[1],12); } else { cap.style.display='none'; }
+  // window 3.0–18.0
+  vis($('win'),t, 3.0,3.6, 17.6,18.0, 30);
+  // nav highlight
+  const onDocs = t >= 15.0;
+  $('navDocs').className = 'nav' + (onDocs ? ' on':'');
+  $('navAsk').className = 'nav' + (onDocs ? '':' on');
+  vis($('askPanel'),t, 0,.01, 14.75,15.0);
+  vis($('docsPanel'),t, 15.0,15.4, 17.6,18.0);
+  // typing
+  let typed = '', cps = 22;
+  if (t < 11.5) typed = Q1.slice(0, Math.floor(clamp((t-3.7)/ (Q1.length/cps)) * Q1.length));
+  else typed = Q2.slice(0, Math.floor(clamp((t-11.8)/(Q2.length/cps)) * Q2.length));
+  $('typed').textContent = typed;
+  $('caret').style.display = (Math.floor(t*2)%2===0 && !(t>7 && t<11.5) && !(t>13.4)) ? '' : 'none';
+  // ask button press
+  const press = (a) => (t>=a && t<a+.18) ? .96 : 1;
+  $('askBtn').style.transform = `scale(${t<11.5 ? press(6.0) : press(13.2)})`;
+  $('askBtn').textContent = ((t>=6.0 && t<7.0) || (t>=13.2 && t<13.5)) ? 'Searching' : 'Ask';
+  // S3 answer 7.0–11.3
+  vis($('claim'),t, 7.0,7.5, 11.2,11.45, 16);
+  vis($('cite'),t, 7.5,8.0, 11.2,11.45, 16);
+  const hl = p(t,8.6,9.3) * (1 - p(t,11.2,11.45));
+  $('mk').style.background = `rgba(168,72,26,${(.22*hl).toFixed(3)})`;
+  $('lnk').style.opacity = .35 + .65*p(t,9.5,10.0);
+  $('answer').style.display = (t>=7.0 && t<11.5) ? '' : 'none';
+  // S4 abstain
+  vis($('abstain'),t, 13.5,14.0, 14.75,15.0, 16);
+  // S5 docs: delete at 16.6
+  vis($('row1'),t, 15.2,15.6, 17.6,18.0, 12);
+  const gone = p(t,16.8,17.2);
+  const r2 = $('row2');
+  vis(r2,t, 15.3,15.7, 16.8,17.2, 12);
+  $('delBtn').style.background = (t>=16.5 && t<16.8) ? 'var(--raised)' : 'transparent';
+  $('delBtn').style.color = (t>=16.5 && t<16.8) ? 'var(--danger)' : '';
+  vis($('toast'),t, 17.0,17.4, 17.6,18.0, 12);
+  $('toast').style.top = '204px';
+  // S6 outro 18–22
+  vis($('title'),t, 18.2,18.8, 99,100, 24);
+  vis($('sub1'),t, 19.0,19.5, 99,100, 16);
+  vis($('sub2'),t, 20.0,20.5, 99,100, 16);
+}
+window.render = render;
+window.ready = document.fonts.ready.then(()=>true);
+render(0);
+</script>
+</body>
+</html>
