@@ -201,13 +201,32 @@ describe("upstream failures give a message the user can act on", () => {
     }
   });
 
-  it("says the server is set up wrongly when Google refuses the PROJECT key or model (401, 403, 404)", async () => {
+  it("asks the user for their own key (needsKey) when Google refuses the PROJECT key or model (401, 403, 404)", async () => {
     for (const status of [401, 403, 404]) {
       embedDocuments.mockRejectedValueOnce(upstream(status));
       const res = await call();
       expect(res.status).toBe(503);
-      expect((await res.json()).error).toMatch(/not set up correctly/i);
+      const body = await res.json();
+      expect(body).toMatchObject({ needsKey: true, error: expect.stringMatching(/add your own.*key/i) });
+      expect(JSON.stringify(body)).not.toMatch(/not set up correctly/i); // the old message is gone
     }
+  });
+
+  it("asks for a key when the server has no project key at all (ConfigError), on both routes", async () => {
+    embedDocuments.mockRejectedValueOnce(new ConfigError("GEMINI_API_KEY is not set"));
+    const res = await call();
+    expect(res.status).toBe(503);
+    expect((await res.json()).needsKey).toBe(true);
+    generateJson.mockRejectedValueOnce(new ConfigError("GEMINI_API_KEY is not set"));
+    const ask = await post(askRoute, { question: "What is the deposit?", passages: [passage("P1", DEPOSIT)] });
+    expect((await ask.json()).needsKey).toBe(true);
+  });
+
+  it("does NOT ask for another key when the user's own key is the one that was refused", async () => {
+    embedDocuments.mockRejectedValueOnce(upstream(403));
+    const body = await (await call(OWN_KEY)).json();
+    expect(body.needsKey).toBeUndefined();
+    expect(body.error).toMatch(/rejected your API key/i);
   });
 
   it("says the AI service is busy for a Google 5xx, so the user knows to wait and retry", async () => {

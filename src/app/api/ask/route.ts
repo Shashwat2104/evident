@@ -4,7 +4,7 @@ import { verifyAnswer } from "@/server/answer/verify";
 import { ConfigError } from "@/server/ai/config";
 import { QuotaError } from "@/server/ai/errors";
 import { generateJson } from "@/server/ai/gemini";
-import { quotaResponse, readGuarded, upstreamErrorResponse, userKey } from "@/server/guard";
+import { needsKeyResponse, quotaResponse, readGuarded, upstreamErrorResponse, userKey } from "@/server/guard";
 
 export const maxDuration = 120;
 
@@ -54,8 +54,8 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof QuotaError) return quotaResponse(e.ownKey);
     if (e instanceof ConfigError) {
-      console.error("[ask] not configured:", e.message);
-      return Response.json({ error: "AI is not set up on this server." }, { status: 503 });
+      console.error("[ask] not configured:", e.message); // names the missing variable, never a value
+      return needsKeyResponse();
     }
     return upstreamErrorResponse(e, "ask", key !== undefined, "Could not answer. Try again.");
   }

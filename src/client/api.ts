@@ -1,4 +1,4 @@
-import { QuotaError } from "@/server/ai/errors";
+import { NeedsKeyError, QuotaError } from "@/server/ai/errors";
 import type { Passage, VerifiedClaim } from "@/server/answer/verify";
 import { getFileBytes, processVersion, unfinishedVersions } from "./library";
 import { searchLibrary, type SearchResult } from "./search";
@@ -18,6 +18,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 429 && data.quota) throw new QuotaError(data.error, Boolean(data.ownKey));
+  if (data.needsKey) throw new NeedsKeyError(data.error);
   if (!res.ok) throw new Error(data.error ?? "The request failed.");
   return data as T;
 }

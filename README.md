@@ -40,7 +40,7 @@ Both are stateless. They keep and log nothing about your content, and they only 
 
 ### Your own API key
 
-When the project's shared Gemini quota is used up, the app says so and asks the user for their own Gemini API key. The key is saved in this browser only (localStorage). The browser sends it in the `x-gemini-key` header of each AI request, and the server uses it for that one call. The server never stores or logs it, and never reuses it for another request. If the user's own key runs out, the app says that instead. "Your API key" in the sidebar adds or removes the key at any time. Processing that was waiting for quota continues as soon as a key is saved.
+When the project's shared Gemini quota is used up, or the server has no working key or model access (a missing `GEMINI_API_KEY`, or Google answering 401, 403 or 404), the app shows a panel and asks the user for their own Gemini API key. No error page and nothing else to set up: the models are defaults in code. The key is saved in this browser only (localStorage). The browser sends it in the `x-gemini-key` header of each AI request, and the server uses it for that one call. The server never stores or logs it, and never reuses it for another request. If the user's own key runs out, the app says that instead. "Your API key" in the sidebar adds or removes the key at any time. Processing that was waiting for quota continues as soon as a key is saved.
 
 ### Processing
 
@@ -76,16 +76,18 @@ npm run dev
 
 | Name | Required | Purpose |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | yes | Google AI Studio key. Server only. |
-| `GEMINI_EMBED_MODEL` | yes | Embedding model id. Use `gemini-embedding-001`. `gemini-embedding-2` needs a paid billing account (HTTP 403 on a free key). |
-| `GEMINI_ANSWER_MODEL` | yes | Answer model id, for example `gemini-4-hydrogen`. |
+| `GEMINI_API_KEY` | no | The project's shared Google AI Studio key. Server only. Without it, the app asks each user for their own key. |
+| `GEMINI_EMBED_MODEL` | no | Embedding model. Default in code: `gemini-embedding-001`. (`gemini-embedding-2` needs a paid billing account.) |
+| `GEMINI_ANSWER_MODEL` | no | Answer model. Default in code: `gemini-4-hydrogen`. |
+
+The models have defaults in `src/server/ai/config.ts`, so a user's own API key is all that is needed to use the app.
 
 Never commit real values. `.env*` is git-ignored except `.env.example`.
 
 ### Deploy to Vercel
 
 1. Create a Vercel project from this repository.
-2. Add the three variables above.
+2. Optionally add `GEMINI_API_KEY`. Without it, every user adds their own key in the app.
 3. Deploy. No storage or database is needed.
 
 ### Checks
@@ -100,7 +102,7 @@ On some Windows machines the default Vitest worker count causes `spawn UNKNOWN` 
 
 ## Status and evidence
 
-Last full run (local, fake model, `fake-indexeddb`): **10 test files, 108 tests, all passed**. Typecheck and lint were clean.
+Last full run (local, fake model, `fake-indexeddb`): **10 test files, 121 tests, all passed**. Typecheck and lint were clean.
 
 Safety rules were checked by breaking the code on purpose. With the quote check disabled, 5 tests fail. With the stored-file and vector deletion skipped, 2 tests fail. With the cleanup after "deleted while processing" skipped, 1 test fails.
 

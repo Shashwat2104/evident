@@ -4,6 +4,8 @@ import { FileText, Plus, RotateCw, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyPanel } from "../key-panel";
 import { processDeps, resumeProcessing } from "@/client/api";
+import { KEY_EVENT } from "@/client/user-key";
+import { NeedsKeyError } from "@/server/ai/errors";
 import { MAX_BYTES, MAX_PAGES, activeVersion, addVersion, deleteDocument, listDocs, processVersion, type Doc, type Version } from "@/client/library";
 
 const NOTICE_KEY = "evident_notice";
@@ -33,10 +35,23 @@ export function DocumentsView() {
   const [accepted, setAccepted] = useState<boolean | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [stalled, setStalled] = useState(false);
+  const [needsKey, setNeedsKey] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const target = useRef<string | undefined>(undefined);
 
   const refresh = useCallback(async () => setDocs(await listDocs()), []);
+
+  // The server has no working AI key: show the "add your own key" panel. Any other failure is shown as a message with Retry.
+  const fail = useCallback((e: unknown) => {
+    if (e instanceof NeedsKeyError) {
+      setNeedsKey(true);
+      setMessage(null);
+      setStalled(false);
+      return;
+    }
+    setStalled(true);
+    setMessage(e instanceof Error ? e.message : "Processing stopped.");
+  }, []);
 
   const run = useCallback(
     async (versionId: string) => {
@@ -44,12 +59,11 @@ export function DocumentsView() {
       try {
         await processVersion(versionId, processDeps(refresh));
       } catch (e) {
-        setStalled(true);
-        setMessage(e instanceof Error ? e.message : "Processing stopped.");
+        fail(e);
       }
       await refresh();
     },
-    [refresh],
+    [refresh, fail],
   );
 
   useEffect(() => {
@@ -57,12 +71,17 @@ export function DocumentsView() {
     /* eslint-disable react-hooks/set-state-in-effect */
     setAccepted(localStorage.getItem(NOTICE_KEY) === "1");
     void refresh();
-    resumeProcessing(refresh).catch((e) => {
-      setStalled(true);
-      setMessage(e instanceof Error ? e.message : "Processing stopped.");
-    });
+    resumeProcessing(refresh).catch(fail);
+    // A saved key lets processing continue at once.
+    const onKey = () => {
+      setNeedsKey(false);
+      setMessage(null);
+      resumeProcessing(refresh).catch(fail);
+    };
+    window.addEventListener(KEY_EVENT, onKey);
+    return () => window.removeEventListener(KEY_EVENT, onKey);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [refresh]);
+  }, [refresh, fail]);
 
   async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -124,9 +143,9 @@ export function DocumentsView() {
         <input ref={picker} type="file" accept="application/pdf,.pdf" className="hidden" onChange={onPick} />
       </div>
 
-      {docs.some((d) => d.versions.some((v) => v.status === "waiting_quota")) && (
+      {(needsKey || docs.some((d) => d.versions.some((v) => v.status === "waiting_quota"))) && (
         <div className="mb-6">
-          <KeyPanel quota />
+          <KeyPanel quota={!needsKey} needsKey={needsKey} />
         </div>
       )}
 
@@ -134,7 +153,7 @@ export function DocumentsView() {
         <p role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-lg border border-line bg-card px-4 py-3 text-ink-2">
           {message}
           {stalled && (
-            <button className="btn btn-sm" onClick={() => resumeProcessing(refresh).then(() => setMessage(null)).catch((e) => setMessage(e.message))}>
+            <button className="btn btn-sm" onClick={() => resumeProcessing(refresh).then(() => setMessage(null)).catch(fail)}>
               <RotateCw size={16} strokeWidth={1.5} aria-hidden />
               Retry
             </button>

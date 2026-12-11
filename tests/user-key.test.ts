@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { ask, embedDocuments, processDeps } from "@/client/api";
-import { QuotaError } from "@/server/ai/errors";
+import { NeedsKeyError, QuotaError } from "@/server/ai/errors";
 import { KEY_EVENT, clearUserKey, getUserKey, looksLikeKey, setUserKey } from "@/client/user-key";
 
 const KEY = "AQ.user-own-key-1234567890-abcdef";
@@ -71,6 +71,20 @@ describe("requests", () => {
     const err = await embedDocuments(["a"]).catch((e) => e);
     expect(err).not.toBeInstanceOf(QuotaError);
     expect(err.message).toMatch(/Too many/);
+  });
+
+  it("turns the server's needsKey answer into a NeedsKeyError, so the screen can ask for the user's key", async () => {
+    reply({ needsKey: true, error: "This app has no working AI key right now. Add your own Gemini API key to continue." }, 503);
+    await expect(embedDocuments(["a"])).rejects.toBeInstanceOf(NeedsKeyError);
+    const found = { passages: [], sufficient: true, bestCosine: 1, coverage: 1 };
+    await expect(ask("What is the deposit?", async () => found)).rejects.toBeInstanceOf(NeedsKeyError);
+  });
+
+  it("a plain server error stays a plain error and does not ask for a key", async () => {
+    reply({ error: "The AI service is busy. Try again in a minute." }, 503);
+    const err = await embedDocuments(["a"]).catch((e) => e);
+    expect(err).not.toBeInstanceOf(NeedsKeyError);
+    expect(err.message).toMatch(/busy/);
   });
 
   it("ask() carries the quota error up to the screen", async () => {

@@ -8,3 +8,10 @@ export class QuotaError extends Error {
     super(message);
   }
 }
+
+/** The server has no working AI key or model access. The user can fix it by adding their own API key. */
+export class NeedsKeyError extends Error {
+  constructor(message = "This app has no working AI key right now.") {
+    super(message);
+  }
+}

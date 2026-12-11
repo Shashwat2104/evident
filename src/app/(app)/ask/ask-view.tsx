@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ask, openPdf, type Answer } from "@/client/api";
 import { activeVersion, listDocs } from "@/client/library";
-import { QuotaError } from "@/server/ai/errors";
+import { NeedsKeyError, QuotaError } from "@/server/ai/errors";
 import { KeyPanel } from "../key-panel";
 
 export function AskView() {
@@ -13,6 +13,7 @@ export function AskView() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quota, setQuota] = useState(false);
+  const [needsKey, setNeedsKey] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [searchable, setSearchable] = useState<boolean | null>(null);
 
@@ -26,12 +27,14 @@ export function AskView() {
     setBusy(true);
     setError(null);
     setQuota(false);
+    setNeedsKey(false);
     setAnswer(null);
     try {
       setAnswer(await ask(question.trim()));
     } catch (err) {
       if (err instanceof QuotaError) setQuota(true);
-      setError(err instanceof Error ? err.message : "Could not answer. Try again.");
+      if (err instanceof NeedsKeyError) setNeedsKey(true);
+      else setError(err instanceof Error ? err.message : "Could not answer. Try again.");
     } finally {
       setBusy(false);
     }
@@ -73,9 +76,9 @@ export function AskView() {
         </p>
       )}
 
-      {quota && (
+      {(quota || needsKey) && (
         <div className="mt-6">
-          <KeyPanel quota />
+          <KeyPanel quota={quota} needsKey={needsKey} />
         </div>
       )}
 

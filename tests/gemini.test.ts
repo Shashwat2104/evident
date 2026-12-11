@@ -22,7 +22,7 @@ vi.mock("@google/genai", () => {
 });
 
 import { ApiError } from "@google/genai";
-import { ConfigError, EMBED_DIM } from "@/server/ai/config";
+import { ConfigError, DEFAULT_ANSWER_MODEL, DEFAULT_EMBED_MODEL, EMBED_DIM } from "@/server/ai/config";
 import { QuotaError } from "@/server/ai/errors";
 import { embedDocuments, embedQuery, generateJson, resetClient } from "@/server/ai/gemini";
 
@@ -106,14 +106,44 @@ describe("embeddings", () => {
     await expect(embedDocuments(["a"])).rejects.toBeInstanceOf(ConfigError);
     process.env.GEMINI_API_KEY = "k";
     resetClient();
-    delete process.env.GEMINI_EMBED_MODEL;
-    await expect(embedDocuments(["a"])).rejects.toThrow("GEMINI_EMBED_MODEL is not set");
+    delete process.env.GEMINI_EMBED_MODEL; // a missing model is fine: the default in code is used (see the next tests)
+    embedContent.mockResolvedValue({ embeddings: [vec()] });
+    await expect(embedDocuments(["a"])).resolves.toHaveLength(1);
   });
 
   it("sets a request timeout and sends the key only to the SDK", async () => {
     embedContent.mockResolvedValue({ embeddings: [vec()] });
     await embedDocuments(["a"]);
     expect(ctor).toHaveBeenCalledWith({ apiKey: "test-key", httpOptions: { timeout: 60_000 } });
+  });
+});
+
+describe("default models", () => {
+  it("uses the defaults in code when the environment names no model", async () => {
+    delete process.env.GEMINI_EMBED_MODEL;
+    delete process.env.GEMINI_ANSWER_MODEL;
+    embedContent.mockResolvedValue({ embeddings: [vec()] });
+    generateContent.mockResolvedValue({ text: "{}" });
+    await embedQuery("q");
+    await generateJson("s", "p", {});
+    expect(embedContent.mock.calls[0][0].model).toBe(DEFAULT_EMBED_MODEL);
+    expect(generateContent.mock.calls[0][0].model).toBe(DEFAULT_ANSWER_MODEL);
+  });
+
+  it("lets the environment override them, and ignores a blank value", async () => {
+    embedContent.mockResolvedValue({ embeddings: [vec()] });
+    await embedQuery("q");
+    expect(embedContent.mock.calls[0][0].model).toBe("embed-model-x");
+    process.env.GEMINI_EMBED_MODEL = "   ";
+    await embedQuery("q");
+    expect(embedContent.mock.calls[1][0].model).toBe(DEFAULT_EMBED_MODEL);
+  });
+
+  it("a user's key alone is enough: no project key and no model variables", async () => {
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_EMBED_MODEL;
+    embedContent.mockResolvedValue({ embeddings: [vec()] });
+    await expect(embedQuery("q", "user-key-aaaaaaaaaaaaaaaaaaaa")).resolves.toHaveLength(EMBED_DIM);
   });
 });
 

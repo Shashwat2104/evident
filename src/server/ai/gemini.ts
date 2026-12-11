@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { EMBED_DIM, requireEnv } from "./config";
+import { DEFAULT_ANSWER_MODEL, DEFAULT_EMBED_MODEL, EMBED_DIM, modelFromEnv, requireEnv } from "./config";
 import { QuotaError } from "./errors";
 
 // The project key and the model names come from the environment. The project key never leaves the server.
@@ -46,7 +46,7 @@ const EMBED_CONCURRENCY = 8;
  * (checked live), so a batch call would silently give the wrong number of vectors.
  */
 async function embed(texts: string[], taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY", apiKey?: string): Promise<number[][]> {
-  const model = requireEnv("GEMINI_EMBED_MODEL");
+  const model = modelFromEnv("GEMINI_EMBED_MODEL", DEFAULT_EMBED_MODEL);
   const out: number[][] = new Array(texts.length);
   let next = 0;
   const worker = async () => {
@@ -80,7 +80,7 @@ export async function embedQuery(text: string, apiKey?: string): Promise<number[
  * live, failed with the chosen model: "TypeError: unusable".)
  */
 export async function generateJson(system: string, prompt: string, schema: Record<string, unknown>, apiKey?: string): Promise<string> {
-  const model = requireEnv("GEMINI_ANSWER_MODEL");
+  const model = modelFromEnv("GEMINI_ANSWER_MODEL", DEFAULT_ANSWER_MODEL);
   const response = await withRetry(() =>
     getClient(apiKey).models.generateContent({
       model,

@@ -7,8 +7,9 @@ import { KEY_EVENT, clearUserKey, getUserKey, looksLikeKey, setUserKey } from "@
 /**
  * Lets the user use their own Gemini API key.
  * `quota` = an AI call just failed because the quota is used up. If a key is already saved, it is the user's own key that ran out.
+ * `needsKey` = the server has no working AI key, so the user's own key is the way to continue.
  */
-export function KeyPanel({ quota = false }: { quota?: boolean }) {
+export function KeyPanel({ quota = false, needsKey = false }: { quota?: boolean; needsKey?: boolean }) {
   const [saved, setSaved] = useState<boolean | null>(null);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,13 +40,18 @@ export function KeyPanel({ quota = false }: { quota?: boolean }) {
         {saved ? "Using your own API key" : "Add your own API key"}
       </h2>
 
+      {needsKey && !saved && (
+        <p className="text-ink-2">
+          This app has no working AI key right now. Please add your own Gemini API key to continue. Nothing else needs to be set up.
+        </p>
+      )}
       {quota && !saved && (
         <p className="text-ink-2">
           The project&apos;s AI quota has been used up. That is why we are asking: please provide your own Gemini API key to continue.
         </p>
       )}
       {ownKeyExhausted && <p className="text-ink-2">The quota of your own API key is used up for now. Try again later, or use a different key.</p>}
-      {!quota && !saved && <p className="text-ink-2">Use your own Gemini API key instead of the project&apos;s shared one.</p>}
+      {!quota && !needsKey && !saved && <p className="text-ink-2">Use your own Gemini API key instead of the project&apos;s shared one.</p>}
 
       <p className="text-sm text-ink-3">
         The key is stored only in this browser. It is sent to this app&apos;s server with each request so the server can call Gemini for you.
