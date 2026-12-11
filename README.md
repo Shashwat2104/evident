@@ -6,7 +6,7 @@ Private document intelligence. Upload PDFs, ask questions in plain language, and
 
 Live URL: _not deployed yet_.
 
-[![Evident launch video (22 s, with sound). Select to play.](video/evident.jpg)](video/evident.mp4)
+[![Evident preview, 22 s. Select for the full video with sound.](video/evident-preview.gif)](video/evident.mp4)
 
 The video uses sample documents and placeholder text only.
 
