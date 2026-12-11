@@ -1,6 +1,6 @@
 # Evident Constitution
 
-Version: 2.0.1 · Ratified: 2026-12-10 · Amended: 2026-12-10 (ADR 0001: single Next.js app on Vercel Hobby, private Vercel Blob as the only store, Gemini free tier)
+Version: 3.0.0 · Ratified: 2026-12-10 · Amended: 2026-12-10 (ADR 0001: single Next.js app on Vercel Hobby, Gemini free tier; ADR 0002: browser storage replaces Vercel Blob and accounts)
 
 Evident is a private document intelligence platform. Users upload documents and ask questions in plain language. Evident answers with evidence: citations to the source document, version and page.
 
@@ -21,7 +21,7 @@ The words MUST, MUST NOT and SHOULD have their RFC 2119 meanings. A rule marked 
 ## 2. Engineering principles
 
 1. **Simplest design that meets the requirement.** No service, dependency, abstraction or config option without a current requirement.
-2. **Private Vercel Blob is the system of record.** Files, catalogs and indexes live in one private Blob store. Mutable state (the per-user catalog) changes only through conditional (ETag) writes. No other store without an amendment.
+2. **The browser (IndexedDB) is the system of record.** Files, catalogs, chunks and embeddings live in the user's IndexedDB. The server stores nothing. No other store without an amendment.
 3. **Idempotent processing.** Every processing step MUST be safe to retry. A failed or interrupted step MUST NOT leave partial data visible to queries.
 4. **Explicit state.** Each document version has one processing status (for example `uploaded → processing → ready | failed`). Only `ready` versions are searchable.
 5. **Fail loud.** Errors are logged with context and surfaced to the user in plain words. No silent fallbacks that change answer quality.
@@ -32,10 +32,10 @@ The words MUST, MUST NOT and SHOULD have their RFC 2119 meanings. A rule marked 
 |---|---|
 | Language | TypeScript, `strict: true`, everywhere in application code |
 | App | One Next.js App Router app, Tailwind CSS; REST route handlers, JSON |
-| Auth | Auth.js (Credentials provider, JWT sessions); passwords hashed with scrypt from `node:crypto` |
-| Storage | Private Vercel Blob store; no public blobs |
+| Auth | None (ADR 0002). Data belongs to the browser profile. |
+| Storage | IndexedDB in the browser. The server holds no user data. |
 | Retrieval | In-code cosine similarity + BM25, merged by Reciprocal Rank Fusion |
-| Processing | Client-driven, checkpointed steps; no worker or queue |
+| Processing | In the browser, checkpointed per batch; no worker or queue |
 | AI | Embedding model + LLM behind one internal interface per capability, so a provider can change without touching callers |
 | Hosting | Vercel Hobby, one project, deployed from GitHub |
 | CI | GitHub Actions |
@@ -46,24 +46,26 @@ The words MUST, MUST NOT and SHOULD have their RFC 2119 meanings. A rule marked 
 
 ## 4. Security and privacy
 
-1. **[NN] Private by default.** Documents, extracted text, embeddings, questions and answers are visible only to their owner.
+1. **[NN] Private by default.** Documents, extracted text and embeddings stay in the owner's browser. The server MUST NOT store them, and MUST NOT log them.
 2. **[NN] Honest AI data handling.** AI providers SHOULD NOT use user content for training. Where the owner has chosen a tier that may (ADR 0001: Gemini free tier), Evident MUST disclose this to users before their first upload and in the README, and MUST send the provider only what a task needs. Undisclosed use is never acceptable.
 3. **[NN] Secrets never in code.** Secrets come from environment or a secret store. CI scans for leaked secrets.
-4. Authentication uses a maintained library or provider. No custom password hashing or session crypto.
+4. There are no accounts (ADR 0002). Evident MUST NOT add custom password or session code.
 5. Encryption in transit (TLS) everywhere. Encryption at rest as provided by the storage platform.
-6. File access goes through an owner-checked route or a short-lived presigned URL issued after an ownership check.
-7. Uploads are validated: allowed MIME types, size limit, page limit. Files are never executed.
+6. A PDF is opened from the browser's own storage. No route serves user files.
+7. Uploads are validated in the browser: PDF type and header, size limit, page limit. Files are never executed. The server caps the size of every request it accepts.
 8. Logs MUST NOT contain document content, questions, answers or secrets. Log IDs, not content.
-9. Rate limits on upload and question endpoints. Known limitation: limits are per serverless instance, because no shared store is allowed.
+9. Rate limits and size caps on `/api/embed` and `/api/ask`. Known limitation: limits are per serverless instance, because no shared store is allowed, and the routes are open to anyone with the URL.
 
 ## 5. Data ownership and isolation
 
-1. **[NN] Every user-owned object lives under `u/{ownerKey}/`.** `ownerKey` is derived from the authenticated session only, never from request input. This includes files, catalogs, indexes, search and processing steps.
-2. **[NN] Isolation is tested.** Every endpoint and every retrieval path has an automated test that proves user A cannot read, search, cite or delete user B's data.
-3. Isolation is enforced in one shared data-access layer (`src/server/store/`). Route handlers MUST NOT build Blob paths or access user data directly.
-4. **[NN] Reliable deletion.** When a user deletes a document, Evident MUST remove the file, all versions, extracted text, chunks, embeddings and derived caches. Deletion is verified by a test that searches for any remaining trace. Deleted content MUST NOT appear in any later answer.
-5. Account deletion removes all of the user's data under the same rule.
-6. The Blob store has no backups, so deletion is final. This is documented for users.
+1. **[NN] The server holds no user data.** Every user-owned object lives in the browser's IndexedDB. A route receives only what one request needs (texts to embed, or a question with its retrieved passages), uses it, and forgets it.
+2. **[NN] Server routes are tested to be stateless.** Automated tests prove that `/api/embed` and `/api/ask` write nothing to any store and return nothing that was not in the request or generated for it.
+3. All IndexedDB access goes through one data-access module (`src/client/library.ts`). Components MUST NOT open the database directly.
+4. **[NN] Reliable deletion.** When a user deletes a document, Evident MUST remove the file, all versions, extracted text, chunks and embeddings from the browser. Deletion is verified by a test that scans every object store for any remaining trace. Deleted content MUST NOT appear in any later answer. Evident cannot remove copies that Google already received. The notice says so.
+5. "Delete all my data" removes every object store.
+6. Isolation between people is the browser profile. Deletion is final, and so is clearing site data. This is documented for users.
+
+---
 
 ## 6. Document versioning
 
@@ -87,8 +89,8 @@ The words MUST, MUST NOT and SHOULD have their RFC 2119 meanings. A rule marked 
 ## 8. Testing and evaluation
 
 1. Unit tests for pure logic (chunking, citation verification, ranking merge).
-2. Integration tests run route handlers and the data-access layer against an in-memory Blob fake with real ETag semantics. A recorded manual smoke test on production covers the real Blob store.
-3. Isolation and deletion tests as required by section 5. These MUST pass on every PR.
+2. Integration tests run route handlers, and the data-access layer against an in-memory IndexedDB (`fake-indexeddb`). A recorded manual smoke test on production covers a real browser.
+3. Statelessness and deletion tests as required by section 5. These MUST pass on every PR.
 4. **Evaluation set.** A fixed set of documents and questions with expected answers and expected citations, including questions that MUST produce an abstention. It measures at least:
    - citation accuracy (cited passage supports the claim),
    - abstention correctness (abstains when it should, answers when it can),
@@ -112,12 +114,12 @@ A task or feature is done only when ALL of these are true:
 
 - [ ] It meets every acceptance criterion in its spec.
 - [ ] Type check, lint, unit and integration tests pass in CI.
-- [ ] Isolation and deletion tests cover every new data path.
+- [ ] Statelessness and deletion tests cover every new data path.
 - [ ] If it touches retrieval or generation: the evaluation set passes with no regression.
 - [ ] No secrets, document content or user questions in logs.
 - [ ] New dependencies are justified; stored-shape changes are versioned.
 - [ ] Significant decisions have an ADR.
-- [ ] It works on the production Vercel deployment.
+- [ ] It works on the production Vercel deployment, in a real browser.
 
 ## 11. Governance
 

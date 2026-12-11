@@ -1,4 +1,4 @@
-import { EMBED_DIM } from "@/server/processing/steps";
+import { EMBED_DIM } from "@/server/ai/config";
 
 /** Deterministic stand-in for the embedding model: a bag of hashed words. Similar words give similar vectors. */
 export function embedText(text: string): number[] {

@@ -1,6 +1,15 @@
 import { z } from "zod";
-import { pageAt } from "../processing/chunk";
-import type { Passage } from "../retrieval/search";
+import { pageAt, type Chunk } from "../processing/chunk";
+
+/** One retrieved passage. `ref` ("P1", "P2", ...) is the id the model cites. */
+export type Passage = {
+  ref: string;
+  docId: string;
+  docName: string;
+  versionId: string;
+  version: number;
+  chunk: Chunk;
+};
 
 export type VerifiedCitation = {
   docId: string;

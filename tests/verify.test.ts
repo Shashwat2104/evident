@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPrompt } from "@/server/answer/prompt";
-import { verifyAnswer } from "@/server/answer/verify";
-import type { Passage } from "@/server/retrieval/search";
+import { verifyAnswer, type Passage } from "@/server/answer/verify";
 
 const text = "Page one intro.\nThe security deposit is 2,500 pounds.\nPage two starts here.\nNotice period is “30 days”.";
 const passage = (ref: string, over: Partial<Passage> = {}): Passage => ({

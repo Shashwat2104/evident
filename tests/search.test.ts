@@ -1,112 +1,99 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { search } from "@/server/retrieval/search";
-import { setStore } from "@/server/store/blob";
-import { MemoryBlobStore } from "@/server/store/blob-memory";
-import { updateCatalog } from "@/server/store/catalog";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ask } from "@/client/api";
+import { deleteDocument } from "@/client/library";
+import { searchLibrary } from "@/client/search";
 import { embedText } from "./helpers/fake-embedder";
-import { addProcessed, addUploaded, textPages } from "./helpers/processed";
+import { addReady, deleteAll } from "./helpers/library";
+import { lines } from "./helpers/make-pdf";
 
-const A = "11111111-1111-4111-8111-111111111111";
-const B = "22222222-2222-4222-8222-222222222222";
-const deps = { embedQuery: async (q: string) => embedText(q) };
+const page = (...text: string[]) => lines(text);
+const embedQuery = async (q: string) => embedText(q);
+const find = (q: string) => searchLibrary(q, embedQuery);
 
-let store: MemoryBlobStore;
-beforeEach(() => {
-  store = new MemoryBlobStore();
-  setStore(store);
+beforeEach(async () => {
+  await deleteAll();
+  vi.restoreAllMocks();
 });
 
-describe("search", () => {
-  it("finds the passage that answers the question, with its document, version and page", async () => {
-    await addProcessed(store, A, textPages(["Introduction to the lease."], ["The security deposit is 2,500 pounds."]), undefined, "Lease.pdf");
-    await addProcessed(store, A, textPages(["Our holiday policy gives 25 days of leave."]), undefined, "Handbook.pdf");
-    const r = await search(A, "How much is the security deposit?", deps);
+describe("searchLibrary", () => {
+  it("returns nothing and is not sufficient when there are no documents", async () => {
+    expect(await find("What is the deposit?")).toMatchObject({ passages: [], sufficient: false });
+  });
+
+  it("finds the passage with the answer, with document, version and page", async () => {
+    await addReady([page("Intro text."), page("The security deposit is 2,500 pounds.")], undefined, "lease.pdf");
+    const r = await find("What is the security deposit?");
     expect(r.sufficient).toBe(true);
-    expect(r.passages[0]).toMatchObject({ docName: "Lease.pdf", version: 1 });
-    expect(r.passages[0].chunk.text).toContain("security deposit");
+    expect(r.passages[0]).toMatchObject({ ref: "P1", docName: "lease.pdf", version: 1 });
+    expect(r.passages[0].chunk.text).toContain("2,500 pounds");
     expect(r.passages.map((p) => p.ref)).toEqual(r.passages.map((_, i) => `P${i + 1}`));
   });
 
-  it("abstains when the documents do not mention the question", async () => {
-    await addProcessed(store, A, textPages(["The security deposit is 2,500 pounds."]));
-    const r = await search(A, "Explain quantum chromodynamics lagrangian symmetry", deps);
-    expect(r.sufficient).toBe(false);
+  it("is not sufficient for a question the documents do not cover", async () => {
+    await addReady([page("The security deposit is 2,500 pounds.")]);
+    expect((await find("Which dinosaurs lived in Jurassic swamps?")).sufficient).toBe(false);
   });
 
-  it("returns nothing when the user has no documents", async () => {
-    expect(await search(A, "anything", deps)).toMatchObject({ passages: [], sufficient: false });
+  it("searches the active version only", async () => {
+    const first = await addReady([page("The notice period is 30 days.")]);
+    await addReady([page("The notice period is 60 days.")], first.docId);
+    const text = (await find("What is the notice period?")).passages.map((p) => p.chunk.text).join(" ");
+    expect(text).toContain("60 days");
+    expect(text).not.toContain("30 days");
   });
 
-  it("finds table rows", async () => {
-    const rows = [["Item", "Quantity", "Price"], ["Widget", "12", "4.50"], ["Gadget", "3", "19.99"]];
-    const { table } = await import("./helpers/make-pdf");
-    await addProcessed(store, A, [table(rows)]);
-    const r = await search(A, "gadget price", deps);
-    expect(r.sufficient).toBe(true);
-    expect(r.passages[0].chunk.text).toContain("Gadget | 3 | 19.99");
-  });
-});
-
-describe("versions", () => {
-  it("searches only the newest ready version, so old text never appears", async () => {
-    const v1 = await addProcessed(store, A, textPages(["The monthly rent is 1000 pounds."]), undefined, "Lease.pdf");
-    await addProcessed(store, A, textPages(["The monthly rent is 1200 pounds."]), v1.docId, "Lease.pdf");
-    const r = await search(A, "What is the monthly rent?", deps);
-    expect(r.passages).toHaveLength(1);
-    expect(r.passages[0].version).toBe(2);
-    expect(r.passages[0].chunk.text).toContain("1200");
-    expect(JSON.stringify(r.passages)).not.toContain("1000");
+  it("compares documents in one pool, so the better match wins across documents", async () => {
+    await addReady([page("Pets are not allowed in the building.")], undefined, "rules.pdf");
+    await addReady([page("The monthly rent is 1,200 pounds.")], undefined, "lease.pdf");
+    expect((await find("What is the monthly rent?")).passages[0].docName).toBe("lease.pdf");
   });
 
-  it("keeps using the old version while a newer one is still uploaded", async () => {
-    const v1 = await addProcessed(store, A, textPages(["The monthly rent is 1000 pounds."]));
-    await addUploaded(store, A, textPages(["The monthly rent is 1200 pounds."]), v1.docId);
-    const r = await search(A, "monthly rent", deps);
-    expect(r.passages[0].version).toBe(1);
-  });
-
-  it("keeps using the old version when the newer one failed", async () => {
-    const v1 = await addProcessed(store, A, textPages(["The monthly rent is 1000 pounds."]));
-    await updateCatalog(A, (c) => {
-      c.documents[0].versions.push({ id: crypto.randomUUID(), n: 2, sha256: "x", size: 1, pages: null, uploadedAt: "", status: "failed", error: "bad" });
-      return { result: null };
-    });
-    const r = await search(A, "monthly rent", deps);
-    expect(r.passages[0].version).toBe(1);
-    expect(r.passages[0].docId).toBe(v1.docId);
+  it("never returns a deleted document's text", async () => {
+    const { docId } = await addReady([page("The security deposit is 2,500 pounds.")]);
+    expect((await find("What is the security deposit?")).passages.length).toBeGreaterThan(0);
+    await deleteDocument(docId);
+    expect(await find("What is the security deposit?")).toMatchObject({ passages: [], sufficient: false });
   });
 });
 
-describe("deleted and foreign documents", () => {
-  it("never returns a document that is being deleted", async () => {
-    await addProcessed(store, A, textPages(["The security deposit is 2,500 pounds."]));
-    await updateCatalog(A, (c) => {
-      c.documents[0].status = "deleting";
-      return { result: null };
-    });
-    expect(await search(A, "security deposit", deps)).toMatchObject({ passages: [], sufficient: false });
+describe("ask", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
   });
 
-  it("never returns a document that was deleted", async () => {
-    await addProcessed(store, A, textPages(["The security deposit is 2,500 pounds."]));
-    await updateCatalog(A, (c) => {
-      c.documents = [];
-      return { result: null };
-    });
-    expect((await search(A, "security deposit", deps)).passages).toEqual([]);
+  const reply = (body: unknown, status = 200) => fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status }));
+  const claims = [{ text: "x", citations: [{ docId: "d", docName: "lease.pdf", versionId: "v", version: 1, page: 1, quote: "q" }] }];
+
+  it("abstains without calling the server when the evidence is weak", async () => {
+    await addReady([page("The security deposit is 2,500 pounds.")]);
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ vectors: [embedText("dinosaurs jurassic swamps")] })));
+    const out = await ask("Which dinosaurs lived in Jurassic swamps?");
+    expect(out.answered).toBe(false);
+    expect(fetchMock.mock.calls.every(([url]) => url === "/api/embed")).toBe(true); // never /api/ask
   });
 
-  it("never reads or returns another user's documents", async () => {
-    await addProcessed(store, A, textPages(["Alice's secret: the vault code is 4471."]));
-    await addProcessed(store, B, textPages(["Bob's note: the meeting is on Friday."]));
+  it("sends the question and the retrieved passages, and returns the verified claims", async () => {
+    await addReady([page("The security deposit is 2,500 pounds.")]);
+    reply({ answered: true, claims });
+    const out = await ask("What is the security deposit?", (q) => searchLibrary(q, embedQuery));
+    expect(out).toEqual({ answered: true, claims });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/ask");
+    expect(body.question).toBe("What is the security deposit?");
+    expect(body.passages[0].chunk.text).toContain("2,500 pounds");
+  });
 
-    const reads: string[] = [];
-    const original = store.get.bind(store);
-    store.get = async (p: string) => (reads.push(p), original(p));
+  it("turns the server's abstention into an abstention", async () => {
+    await addReady([page("The security deposit is 2,500 pounds.")]);
+    reply({ answered: false, claims: [], message: "No evidence." });
+    expect(await ask("What is the security deposit?", (q) => searchLibrary(q, embedQuery))).toEqual({ answered: false, message: "No evidence." });
+  });
 
-    const r = await search(B, "vault code", deps);
-    expect(JSON.stringify(r.passages)).not.toContain("vault");
-    expect(reads.length).toBeGreaterThan(0);
-    expect(reads.every((p) => p.startsWith(`u/${B}/`))).toBe(true); // nothing under Alice's folder was touched
+  it("shows server errors in plain words", async () => {
+    await addReady([page("The security deposit is 2,500 pounds.")]);
+    reply({ error: "Could not answer. Try again." }, 500);
+    await expect(ask("What is the security deposit?", (q) => searchLibrary(q, embedQuery))).rejects.toThrow("Could not answer");
   });
 });

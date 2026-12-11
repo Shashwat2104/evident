@@ -3,40 +3,51 @@ import { ANSWER_SCHEMA, SYSTEM_PROMPT, buildPrompt } from "@/server/answer/promp
 import { verifyAnswer } from "@/server/answer/verify";
 import { ConfigError } from "@/server/ai/config";
 import { QuotaError } from "@/server/ai/errors";
-import { embedQuery, generateJson } from "@/server/ai/gemini";
-import { requireOwner } from "@/server/auth/session";
-import { rateLimit } from "@/server/rate-limit";
-import { search } from "@/server/retrieval/search";
+import { generateJson } from "@/server/ai/gemini";
+import { readGuarded } from "@/server/guard";
 
 export const maxDuration = 120;
 
-const Body = z.object({ question: z.string().trim().min(3).max(1000) });
+const Chunk = z.object({
+  id: z.number().int(),
+  page: z.number().int().positive(),
+  pageEnd: z.number().int().positive(),
+  text: z.string().min(1).max(8000),
+  pageMap: z.array(z.tuple([z.number().int().positive(), z.number().int().nonnegative()])).min(1).max(50),
+});
+const Passage = z.object({
+  ref: z.string().regex(/^P\d{1,2}$/),
+  docId: z.string().max(100),
+  docName: z.string().max(300),
+  versionId: z.string().max(100),
+  version: z.number().int().positive(),
+  chunk: Chunk,
+});
+const Body = z.object({
+  question: z.string().trim().min(3).max(1000),
+  passages: z.array(Passage).min(1).max(10),
+});
+
 const ABSTAIN = {
   answered: false,
   message: "The documents do not contain enough evidence to answer this question.",
   claims: [],
 };
 
+/**
+ * Stateless. The browser has already found the passages and decided there is enough evidence.
+ * This route asks the model, then checks every citation against the passages it was given.
+ */
 export async function POST(request: Request) {
-  const owner = await requireOwner();
-  if (owner instanceof Response) return owner;
-
-  const body = Body.safeParse(await request.json().catch(() => null));
+  const raw = await readGuarded(request, "ask", 120);
+  if (raw instanceof Response) return raw;
+  const body = Body.safeParse(raw);
   if (!body.success) return Response.json({ error: "Enter a question of 3 to 1000 characters." }, { status: 400 });
-  if (!rateLimit(`ask:${owner}`, 60, 60 * 60 * 1000)) {
-    return Response.json({ error: "Too many questions. Try again later." }, { status: 429 });
-  }
 
   try {
-    const found = await search(owner, body.data.question, { embedQuery });
-    // Not enough evidence: abstain without asking the model at all.
-    if (!found.sufficient) return Response.json(ABSTAIN);
-
-    const raw = await generateJson(SYSTEM_PROMPT, buildPrompt(body.data.question, found.passages), ANSWER_SCHEMA);
-    const claims = verifyAnswer(raw, found.passages).map((c) => ({
-      text: c.text,
-      citations: c.citations.map((x) => ({ ...x, url: `/api/versions/${x.versionId}/file#page=${x.page}` })),
-    }));
+    const { question, passages } = body.data;
+    const text = await generateJson(SYSTEM_PROMPT, buildPrompt(question, passages), ANSWER_SCHEMA);
+    const claims = verifyAnswer(text, passages);
     return Response.json(claims.length ? { answered: true, claims } : ABSTAIN);
   } catch (e) {
     if (e instanceof QuotaError) {

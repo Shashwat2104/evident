@@ -1,4 +1,4 @@
-import type { Passage } from "../retrieval/search";
+import type { Passage } from "./verify";
 
 export const ANSWER_SCHEMA = {
   type: "object",
