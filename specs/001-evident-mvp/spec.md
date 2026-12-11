@@ -1,5 +1,7 @@
 # Spec 001: Evident MVP
 
+> **Note:** the storage and accounts parts of this document (Vercel Blob, Auth.js, server-side catalog) are superseded by [ADR 0002](adrs/0002-browser-storage.md): all data lives in the browser (IndexedDB) and there are no accounts.
+
 Status: Approved 2026-12-10 · Date: 2026-12-10 · Constitution: 2.0.0
 
 ## Summary

@@ -1,5 +1,7 @@
 # Tasks 001: Evident MVP
 
+> **Note:** the storage and accounts parts of this document (Vercel Blob, Auth.js, server-side catalog) are superseded by [ADR 0002](adrs/0002-browser-storage.md): all data lives in the browser (IndexedDB) and there are no accounts.
+
 Status: Approved 2026-12-10 · Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md) · Constitution: 2.0.0
 
 Rules: do tasks in order. `[P]` = can run in parallel with the other `[P]` tasks in the same phase. Each phase ends with green CI and one commit. 🔑 = blocked until the owner provides the named item. No task adds scope beyond the spec.
