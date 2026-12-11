@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ask, openPdf, type Answer } from "@/client/api";
 import { activeVersion, listDocs } from "@/client/library";
+import { QuotaError } from "@/server/ai/errors";
+import { KeyPanel } from "../key-panel";
 
 export function AskView() {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [quota, setQuota] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [searchable, setSearchable] = useState<boolean | null>(null);
 
@@ -22,10 +25,12 @@ export function AskView() {
     if (busy || question.trim().length < 3 || searchable === false) return;
     setBusy(true);
     setError(null);
+    setQuota(false);
     setAnswer(null);
     try {
       setAnswer(await ask(question.trim()));
     } catch (err) {
+      if (err instanceof QuotaError) setQuota(true);
       setError(err instanceof Error ? err.message : "Could not answer. Try again.");
     } finally {
       setBusy(false);
@@ -66,6 +71,12 @@ export function AskView() {
         <p role="alert" className="mt-6 text-danger">
           {error}
         </p>
+      )}
+
+      {quota && (
+        <div className="mt-6">
+          <KeyPanel quota />
+        </div>
       )}
 
       {answer && !answer.answered && (

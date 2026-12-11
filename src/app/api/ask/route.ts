@@ -4,7 +4,7 @@ import { verifyAnswer } from "@/server/answer/verify";
 import { ConfigError } from "@/server/ai/config";
 import { QuotaError } from "@/server/ai/errors";
 import { generateJson } from "@/server/ai/gemini";
-import { readGuarded } from "@/server/guard";
+import { quotaResponse, readGuarded, userKey } from "@/server/guard";
 
 export const maxDuration = 120;
 
@@ -43,16 +43,16 @@ export async function POST(request: Request) {
   if (raw instanceof Response) return raw;
   const body = Body.safeParse(raw);
   if (!body.success) return Response.json({ error: "Enter a question of 3 to 1000 characters." }, { status: 400 });
+  const key = userKey(request);
+  if (key === null) return Response.json({ error: "That does not look like a Gemini API key." }, { status: 400 });
 
   try {
     const { question, passages } = body.data;
-    const text = await generateJson(SYSTEM_PROMPT, buildPrompt(question, passages), ANSWER_SCHEMA);
+    const text = await generateJson(SYSTEM_PROMPT, buildPrompt(question, passages), ANSWER_SCHEMA, key);
     const claims = verifyAnswer(text, passages);
     return Response.json(claims.length ? { answered: true, claims } : ABSTAIN);
   } catch (e) {
-    if (e instanceof QuotaError) {
-      return Response.json({ error: "The AI quota is used up for now. Try again later." }, { status: 429 });
-    }
+    if (e instanceof QuotaError) return quotaResponse(e.ownKey);
     if (e instanceof ConfigError) {
       console.error("[ask] not configured:", e.message);
       return Response.json({ error: "AI is not set up on this server." }, { status: 503 });

@@ -117,6 +117,31 @@ describe("embeddings", () => {
   });
 });
 
+describe("a user's own API key", () => {
+  it("uses a separate client with that key, and does not cache it", async () => {
+    embedContent.mockResolvedValue({ embeddings: [vec()] });
+    await embedQuery("q", "user-key-aaaaaaaaaaaaaaaaaaaa");
+    await embedQuery("q", "other-key-bbbbbbbbbbbbbbbbbbbb");
+    await embedQuery("q");
+    expect(ctor.mock.calls.map((c) => c[0].apiKey)).toEqual(["user-key-aaaaaaaaaaaaaaaaaaaa", "other-key-bbbbbbbbbbbbbbbbbbbb", "test-key"]);
+  });
+
+  it("works even when the project key is not configured", async () => {
+    delete process.env.GEMINI_API_KEY;
+    embedContent.mockResolvedValue({ embeddings: [vec()] });
+    await expect(embedQuery("q", "user-key-aaaaaaaaaaaaaaaaaaaa")).resolves.toHaveLength(EMBED_DIM);
+    await expect(embedQuery("q")).rejects.toBeInstanceOf(ConfigError);
+  });
+
+  it("marks a quota error as the user's own when their key was used", async () => {
+    embedContent.mockRejectedValue(Object.assign(new Error("quota"), { status: 429 }));
+    await expect(embedQuery("q", "user-key-aaaaaaaaaaaaaaaaaaaa")).rejects.toMatchObject({ ownKey: true });
+    await expect(embedQuery("q")).rejects.toMatchObject({ ownKey: false });
+    generateContent.mockRejectedValue(Object.assign(new Error("quota"), { status: 429 }));
+    await expect(generateJson("s", "p", {}, "user-key-aaaaaaaaaaaaaaaaaaaa")).rejects.toMatchObject({ ownKey: true });
+  });
+});
+
 describe("generateJson", () => {
   it("sends the rules, the schema and zero temperature as JSON mode, and returns the text", async () => {
     generateContent.mockResolvedValue({ text: '{"ok":true}' });

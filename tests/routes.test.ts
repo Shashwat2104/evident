@@ -4,8 +4,8 @@ const embedDocuments = vi.fn();
 const embedQuery = vi.fn();
 const generateJson = vi.fn();
 vi.mock("@/server/ai/gemini", () => ({
-  embedDocuments: (t: string[]) => embedDocuments(t),
-  embedQuery: (t: string) => embedQuery(t),
+  embedDocuments: (...a: unknown[]) => embedDocuments(...a),
+  embedQuery: (...a: unknown[]) => embedQuery(...a),
   generateJson: (...a: unknown[]) => generateJson(...a),
 }));
 
@@ -43,7 +43,7 @@ describe("POST /api/embed", () => {
     embedDocuments.mockResolvedValue([[1], [2]]);
     const res = await post(embedRoute, { task: "document", texts: ["a", "b"] });
     expect(await res.json()).toEqual({ vectors: [[1], [2]] });
-    expect(embedDocuments).toHaveBeenCalledWith(["a", "b"]);
+    expect(embedDocuments).toHaveBeenCalledWith(["a", "b"], undefined); // no user key: the project key is used
   });
 
   it("embeds a query with the query task", async () => {
@@ -71,7 +71,7 @@ describe("POST /api/embed", () => {
     embedDocuments.mockRejectedValueOnce(new QuotaError("q"));
     const quota = await post(embedRoute, { task: "document", texts: ["a"] });
     expect(quota.status).toBe(429);
-    expect((await quota.json()).error).toMatch(/quota/i);
+    expect(await quota.json()).toMatchObject({ quota: true, ownKey: false, error: expect.stringMatching(/project.*quota/i) });
     embedDocuments.mockRejectedValueOnce(new ConfigError("GEMINI_API_KEY is not set"));
     expect((await post(embedRoute, { task: "document", texts: ["a"] })).status).toBe(503);
     embedDocuments.mockRejectedValueOnce(new Error("secret document text"));
@@ -145,6 +145,44 @@ describe("POST /api/ask", () => {
     const res = await ask({ question: "What is the deposit?", passages: [passage("P1", DEPOSIT)] });
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toContain("secret");
+  });
+});
+
+const OWN_KEY = "AQ.user-own-key-1234567890-abcdef";
+
+describe("the user's own API key", () => {
+  const withKey = (body: unknown, key = OWN_KEY) => post(embedRoute, body, { "x-gemini-key": key });
+
+  it("is passed to embeddings and answers for that one request", async () => {
+    embedDocuments.mockResolvedValue([[1]]);
+    embedQuery.mockResolvedValue([1]);
+    await withKey({ task: "document", texts: ["a"] });
+    expect(embedDocuments).toHaveBeenCalledWith(["a"], OWN_KEY);
+    await withKey({ task: "query", texts: ["q"] });
+    expect(embedQuery).toHaveBeenCalledWith("q", OWN_KEY);
+    generateJson.mockResolvedValue(JSON.stringify({ claims: [] }));
+    await post(askRoute, { question: "What is the deposit?", passages: [passage("P1", DEPOSIT)] }, { "x-gemini-key": OWN_KEY });
+    expect(generateJson.mock.calls[0][3]).toBe(OWN_KEY);
+  });
+
+  it("is refused when it does not look like a key, and nothing is called", async () => {
+    for (const bad of ["short", "has spaces in the middle of it 123456", "x".repeat(201), "semi;colon;in;the;key;12345678"]) {
+      expect((await withKey({ task: "document", texts: ["a"] }, bad)).status).toBe(400);
+    }
+    expect(embedDocuments).not.toHaveBeenCalled();
+  });
+
+  it("says when the user's OWN key ran out, so the browser can tell the two cases apart", async () => {
+    embedDocuments.mockRejectedValueOnce(new QuotaError("q", true));
+    const res = await withKey({ task: "document", texts: ["a"] });
+    expect(res.status).toBe(429);
+    expect(await res.json()).toMatchObject({ quota: true, ownKey: true, error: expect.stringMatching(/your API key/i) });
+  });
+
+  it("is never logged, even when the call fails", async () => {
+    embedDocuments.mockRejectedValueOnce(Object.assign(new Error(`bad key ${OWN_KEY}`), { status: 400 }));
+    await withKey({ task: "document", texts: ["a"] });
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(OWN_KEY);
   });
 });
 

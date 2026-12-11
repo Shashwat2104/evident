@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ConfigError } from "@/server/ai/config";
 import { QuotaError } from "@/server/ai/errors";
 import { embedDocuments, embedQuery } from "@/server/ai/gemini";
-import { readGuarded } from "@/server/guard";
+import { quotaResponse, readGuarded, userKey } from "@/server/guard";
 
 export const maxDuration = 60;
 
@@ -17,13 +17,15 @@ export async function POST(request: Request) {
   if (raw instanceof Response) return raw;
   const body = Body.safeParse(raw);
   if (!body.success) return Response.json({ error: "Bad request" }, { status: 400 });
+  const key = userKey(request);
+  if (key === null) return Response.json({ error: "That does not look like a Gemini API key." }, { status: 400 });
 
   try {
     const vectors =
-      body.data.task === "query" ? [await embedQuery(body.data.texts[0])] : await embedDocuments(body.data.texts);
+      body.data.task === "query" ? [await embedQuery(body.data.texts[0], key)] : await embedDocuments(body.data.texts, key);
     return Response.json({ vectors });
   } catch (e) {
-    if (e instanceof QuotaError) return Response.json({ error: "The AI quota is used up for now." }, { status: 429 });
+    if (e instanceof QuotaError) return quotaResponse(e.ownKey);
     if (e instanceof ConfigError) {
       console.error("[embed] not configured:", e.message); // names the missing variable, never a value
       return Response.json({ error: "AI is not set up on this server." }, { status: 503 });

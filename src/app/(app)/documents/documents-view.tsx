@@ -2,7 +2,8 @@
 
 import { FileText, Plus, RotateCw, Trash2, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { embedDocuments, resumeProcessing } from "@/client/api";
+import { KeyPanel } from "../key-panel";
+import { processDeps, resumeProcessing } from "@/client/api";
 import { MAX_BYTES, MAX_PAGES, activeVersion, addVersion, deleteDocument, listDocs, processVersion, type Doc, type Version } from "@/client/library";
 
 const NOTICE_KEY = "evident_notice";
@@ -41,7 +42,7 @@ export function DocumentsView() {
     async (versionId: string) => {
       setStalled(false);
       try {
-        await processVersion(versionId, { embed: embedDocuments, onChange: refresh });
+        await processVersion(versionId, processDeps(refresh));
       } catch (e) {
         setStalled(true);
         setMessage(e instanceof Error ? e.message : "Processing stopped.");
@@ -122,6 +123,12 @@ export function DocumentsView() {
         </button>
         <input ref={picker} type="file" accept="application/pdf,.pdf" className="hidden" onChange={onPick} />
       </div>
+
+      {docs.some((d) => d.versions.some((v) => v.status === "waiting_quota")) && (
+        <div className="mb-6">
+          <KeyPanel quota />
+        </div>
+      )}
 
       {message && (
         <p role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-lg border border-line bg-card px-4 py-3 text-ink-2">

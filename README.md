@@ -38,6 +38,10 @@ Both are stateless. They keep and log nothing about your content, and they only 
 - `POST /api/embed` takes up to 16 texts and returns their embeddings.
 - `POST /api/ask` takes a question and up to 10 passages that the browser already found. It asks the model, checks every citation, and returns the verified claims.
 
+### Your own API key
+
+When the project's shared Gemini quota is used up, the app says so and asks the user for their own Gemini API key. The key is saved in this browser only (localStorage). The browser sends it in the `x-gemini-key` header of each AI request, and the server uses it for that one call. The server never stores or logs it, and never reuses it for another request. If the user's own key runs out, the app says that instead. "Your API key" in the sidebar adds or removes the key at any time. Processing that was waiting for quota continues as soon as a key is saved.
+
 ### Processing
 
 Processing runs in the browser, so there is no 300 s limit. It extracts text, splits it into chunks (about 3,200 characters, 400 overlap, with a page map), and embeds the chunks in batches of 16. Each batch is saved. If you close the tab, the next visit continues from the last saved batch. A version becomes `ready` only after all its chunks and vectors are saved. If you delete a document while it is processing, the next step removes what it wrote. When the Gemini quota runs out, processing waits 60 s and retries.
@@ -96,7 +100,7 @@ On some Windows machines the default Vitest worker count causes `spawn UNKNOWN` 
 
 ## Status and evidence
 
-Last full run (local, fake model, `fake-indexeddb`): **9 test files, 92 tests, all passed**. Typecheck and lint were clean.
+Last full run (local, fake model, `fake-indexeddb`): **10 test files, 108 tests, all passed**. Typecheck and lint were clean.
 
 Safety rules were checked by breaking the code on purpose. With the quote check disabled, 5 tests fail. With the stored-file and vector deletion skipped, 2 tests fail. With the cleanup after "deleted while processing" skipped, 1 test fails.
 
@@ -142,6 +146,7 @@ The decision record is `specs/001-evident-mvp/adrs/0002-browser-storage.md`. The
 - **The tab must stay open** while a document is processed. It resumes on the next visit. Large PDFs use the browser's main thread while text is extracted.
 - **No OCR.** Scanned pages are detected and reported, but not read. Complex tables are not rebuilt. Table text is kept as rows, with cells separated by ` | `.
 - **Two tabs** can process the same version at once and embed some batches twice. The result is still correct.
+- **A user key passes through the server.** It travels over HTTPS in a request header and the server code does not store or log it (tested), but a user still has to trust this deployment with it. Use a key you can revoke.
 - **Evidence threshold is a guess** until it is measured.
 
 ## Project rules and plans
